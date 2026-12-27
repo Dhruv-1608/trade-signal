@@ -4,28 +4,81 @@
 
 TradeSignal is a production-ready, deterministic, rule-based quantitative trading decision system and historical backtesting application built for NSE equities for the Dumroo Hackathon 2026.
 
-## Key Features
-- **Five Trading Factors:** Trend Strength, Momentum, Volume Confirmation, Volatility & Risk, and Breakout Quality Score.
-- **Explainable Decisions:** Transparent composite scoring (0-100) with BUY / STAY OUT / SELL states.
-- **Strict Risk Management:** ATR stop-loss, profit target, position sizing, max allocation, and drawdown circuit breakers.
-- **Historical Backtesting:** Event-driven simulation with realistic transaction costs and trade journal audit trails.
-- **Factor Ablation:** 6-experiment sensitivity analysis.
+---
 
-## Tech Stack
-- Next.js (App Router)
-- React
-- TypeScript
-- Tailwind CSS
-- Vitest
+## 🚀 Core Objective & Philosophy
 
-## Installation & Development
+TradeSignal provides a transparent, explainable, quantitative framework for evaluating equities without AI hype or machine learning opacity. All decisions, factor scores, risk metrics, and backtest results are calculated deterministically using pure financial mathematics.
+
+---
+
+## 📊 The Five Trading Factors
+
+1. **Trend Strength (25% Weight):** Evaluates moving average alignment using EMA 20, EMA 50, and SMA 200.
+2. **Momentum (20% Weight):** Combines RSI 14 and MACD (12, 26, 9) histogram direction.
+3. **Volume Confirmation (20% Weight):** Analyzes relative volume (RVOL) against 20-session average volume and price direction.
+4. **Volatility and Risk (15% Weight):** Assesses ATR 14 and ATR percentage volatility regimes.
+5. **Breakout Quality Score (20% Weight):** Proprietary experimental factor measuring price distance above 20-session resistance and candle closing strength.
+
+---
+
+## ⚙️ Decision Engine & Risk Management
+
+- **Composite Score:** Weighted sum of normalized (0-100) factor scores.
+- **Decision Thresholds:**
+  - `70 - 100`: BUY candidate (when FLAT and risk checks pass)
+  - `45 - 69.99`: STAY OUT
+  - `< 45`: STAY OUT / SELL position
+- **Risk Rules:**
+  - Initial Capital: ₹100,000
+  - Risk per trade: 1%
+  - Maximum allocation: 25%
+  - Maximum drawdown circuit breaker: 10%
+  - ATR stop-loss (`Entry - 2 * ATR`) & take-profit (`Entry + 3 * ATR`)
+  - Realistic transaction costs (brokerage, STT, GST, stamp duty)
+
+---
+
+## 🛠️ Technology Stack
+
+- **Framework:** Next.js with App Router
+- **UI & Styling:** React, Tailwind CSS, shadcn/ui principles, Lucide React
+- **Visualization:** Recharts & TradingView Lightweight Charts readiness
+- **Validation & Testing:** Zod & Vitest
+- **Deployment:** Vercel (Optimized production build with PostCSS Autoprefixer)
+
+---
+
+## 📦 Installation & Local Development
+
 ```bash
+# Clone the repository
+git clone https://github.com/Dhruv-1608/trade-signal.git
+cd trade-signal
+
+# Install dependencies
 npm install
+
+# Run development server
 npm run dev
 ```
 
-## Testing & Build
+---
+
+## 🧪 Testing & Production Build
+
 ```bash
+# Run test suite
 npm test
+
+# Verify production build
 npm run build
 ```
+
+---
+
+## 📄 Documentation
+
+- [`docs/DESIGN.md`](docs/DESIGN.md) - System design specification
+- [`docs/AI_LOG.md`](docs/AI_LOG.md) - Development log
+- [`docs/DEMO.md`](docs/DEMO.md) - Demonstration script
