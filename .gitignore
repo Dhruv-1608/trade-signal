@@ -30,3 +30,6 @@ yarn-error.log*
 
 # kilo
 .kilo
+
+# local future features roadmap (not pushed)
+FUTURE_FEATURES.md
