@@ -30,5 +30,10 @@ TradeSignal is a deterministic, rule-based quantitative trading decision system 
 
 ## 5. Backtest & Ablation
 - Event-driven chronological simulation processing daily OHLCV candles.
+- Signals are computed at the session close and filled at the **next session's open** — no lookahead.
 - Includes realistic transaction costs (brokerage, STT, GST, stamp duty).
 - Factor ablation experiments evaluate marginal sensitivity without lookahead bias.
+- Exit confirmation (`exitConfirmDays`, default 3) and minimum holding (`minHoldingDays`, default 3)
+  filter single-day score noise; thresholds (BUY 70 / EXIT 45) are configurable.
+- `capital` is tracked as the cash balance: entries debit the full cost basis, exits credit the
+  net sale proceeds.

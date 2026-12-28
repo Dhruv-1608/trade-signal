@@ -56,8 +56,20 @@ const RULES = [
   },
 ];
 
+type SliderKey =
+  | 'riskPerTradePct'
+  | 'maxAllocationPct'
+  | 'maxDrawdownLimitPct'
+  | 'stopLossAtrMult'
+  | 'takeProfitAtrMult'
+  | 'slippageBps'
+  | 'buyThreshold'
+  | 'exitThreshold'
+  | 'exitConfirmDays'
+  | 'minHoldingDays';
+
 interface SliderConfig {
-  key: 'riskPerTradePct' | 'maxAllocationPct' | 'maxDrawdownLimitPct' | 'stopLossAtrMult' | 'takeProfitAtrMult' | 'slippageBps';
+  key: SliderKey;
   label: string;
   min: number;
   max: number;
@@ -73,6 +85,10 @@ const SLIDERS: SliderConfig[] = [
   { key: 'stopLossAtrMult', label: 'Stop-loss ATR multiple', min: 1, max: 4, step: 0.5, unit: '× ATR', description: 'Distance below entry for the protective stop.' },
   { key: 'takeProfitAtrMult', label: 'Take-profit ATR multiple', min: 1, max: 6, step: 0.5, unit: '× ATR', description: 'Distance above entry for the profit target.' },
   { key: 'slippageBps', label: 'Slippage', min: 0, max: 20, step: 1, unit: ' bps', description: 'Per-fill execution slippage applied to every trade.' },
+  { key: 'buyThreshold', label: 'BUY threshold', min: 50, max: 85, step: 1, unit: '', description: 'Composite score required to open a position. Lower = more trades.' },
+  { key: 'exitThreshold', label: 'EXIT threshold', min: 25, max: 60, step: 1, unit: '', description: 'Score below which an exit becomes eligible.' },
+  { key: 'exitConfirmDays', label: 'Exit confirmation', min: 1, max: 6, step: 1, unit: ' sessions', description: 'Consecutive failing sessions before queuing an exit — filters whipsaw.' },
+  { key: 'minHoldingDays', label: 'Minimum holding', min: 0, max: 10, step: 1, unit: ' sessions', description: 'Minimum time in a position before a signal exit can trigger.' },
 ];
 
 export default function RiskPage() {

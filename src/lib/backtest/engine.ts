@@ -5,7 +5,7 @@ import { calculateVolumeFactor } from '../factors/volume';
 import { calculateVolatilityFactor } from '../factors/volatility';
 import { calculateBreakoutFactor } from '../factors/breakout';
 import { calculateCompositeScore, FactorWeights, DEFAULT_WEIGHTS } from '../trading/scoring';
-import { evaluateDecision, PortfolioState } from '../trading/decisions';
+import { evaluateDecision, PortfolioState, EXIT_THRESHOLD } from '../trading/decisions';
 import { evaluateRisk, DEFAULT_RISK_CONFIG, resolveRiskConfig, RiskConfig } from '../trading/risk';
 import { calculateATR } from '../market/indicators';
 import { calculateTransactionCosts } from '../trading/costs';
@@ -96,6 +96,8 @@ export function runBacktestSimulation(
   const slippage = (config.slippageBps ?? 0) / 10_000;
   const stopMult = config.stopLossAtrMult ?? 2;
   const targetMult = config.takeProfitAtrMult ?? 3;
+  const buyThreshold = config.buyThreshold ?? 70;
+  const exitThreshold = config.exitThreshold ?? 45;
 
   const initialCapital = config.initialCapital;
   let capital = initialCapital;
@@ -114,7 +116,22 @@ export function runBacktestSimulation(
     entryScore: number;
     peakPrice: number;
     entryDateIndex: number;
+    /** Volatility regime recorded at entry. */
+    regime?: string;
   } | null = null;
+
+  /**
+   * Signals are computed at a session's close and filled at the NEXT session's
+   * open. This queue carries the pending order from one bar to the next so the
+   * engine never trades on information it could not have had.
+   */
+  let pendingBuy: { score: number; atr: number; atrPct: number } | null = null;
+  let pendingSell: { reason: string; score: number } | null = null;
+
+  const exitConfirmDays = Math.max(1, config.exitConfirmDays ?? 1);
+  const minHoldingDays = Math.max(0, config.minHoldingDays ?? 0);
+  /** Consecutive sessions the exit condition has been true. */
+  let sellSignalDays = 0;
 
   const trades: TradeRecord[] = [];
   const equityCurve: EquityCurvePoint[] = [];
@@ -122,6 +139,57 @@ export function runBacktestSimulation(
   const monthlyEquityTracker: Record<string, { start: number; end: number }> = {};
 
   let tradeIdCounter = 1;
+
+  /**
+   * Books an exit: credits net sale proceeds to cash, records the trade and
+   * flattens the portfolio. `capital` is the CASH balance, so we credit the
+   * proceeds (not the P&L) — the entry already debited the full cost basis.
+   */
+  const closePosition = (
+    exitPrice: number,
+    exitReason: string,
+    barIndex: number,
+    exitDate: string,
+    scoreAtExit: number,
+    regimeAtEntry: string
+  ) => {
+    if (!activePosition) return;
+    const grossProceeds = activePosition.shares * exitPrice;
+    const sellCosts = calculateTransactionCosts(grossProceeds, true, costMultiplier);
+    const netProceeds = grossProceeds - sellCosts.totalCost;
+    const totalInvested =
+      activePosition.shares * activePosition.entryPrice + activePosition.buyCost;
+    const pnl = netProceeds - totalInvested;
+    const netReturnPct = totalInvested > 0 ? (pnl / totalInvested) * 100 : 0;
+    const initialRiskPerShare = Math.max(
+      0.0001,
+      activePosition.entryPrice - activePosition.initialStop
+    );
+    const rMultiple = pnl / (initialRiskPerShare * activePosition.shares || 1);
+
+    capital += netProceeds;
+
+    trades.push({
+      id: tradeIdCounter++,
+      entryDate: activePosition.entryDate,
+      exitDate,
+      entryPrice: Math.round(activePosition.entryPrice * 100) / 100,
+      exitPrice: Math.round(exitPrice * 100) / 100,
+      shares: activePosition.shares,
+      pnl: Math.round(pnl * 100) / 100,
+      netReturnPct: Math.round(netReturnPct * 100) / 100,
+      exitReason,
+      transactionCosts: Math.round((activePosition.buyCost + sellCosts.totalCost) * 100) / 100,
+      entryScore: activePosition.entryScore,
+      exitScore: scoreAtExit,
+      regime: regimeAtEntry,
+      holdingDays: barIndex - activePosition.entryDateIndex,
+      rMultiple: Math.round(rMultiple * 100) / 100,
+    });
+
+    state = 'FLAT';
+    activePosition = null;
+  };
 
   // Pre-compute ATR once; recalculating inside the bar loop is O(n^2).
   const atrSeries = calculateATR(candles, 14);
@@ -181,75 +249,31 @@ export function runBacktestSimulation(
     const riskStatus = evaluateRisk(capital, peakCapital, candle.close, candle.close * 0.95, config);
 
     // 3. Decision
-    const decision = evaluateDecision(state, compositeScore, riskStatus.allowedToTrade);
+    const decision = evaluateDecision(state, compositeScore, riskStatus.allowedToTrade, {
+      buyThreshold,
+      exitThreshold,
+    });
 
-    // 4. Position management
-    if (state === 'LONG' && activePosition) {
-      // Optional trailing stop ratchets up with the highest close seen.
-      if (config.trailingStop) {
-        activePosition.peakPrice = Math.max(activePosition.peakPrice, candle.high);
-        const trailed = activePosition.peakPrice - stopMult * atr;
-        if (trailed > activePosition.stopLoss) {
-          activePosition.stopLoss = Math.round(trailed * 100) / 100;
-        }
-      }
+    const regimeAtBar = classifyRegime(atrPct);
 
-      let exitPrice = 0;
-      let exitReason = '';
+    // 4. Execute orders queued at the previous session's close, at this
+    //    session's OPEN — no lookahead.
+    if (pendingSell && state === 'LONG' && activePosition) {
+      closePosition(
+        candle.open * (1 - slippage),
+        pendingSell.reason,
+        i,
+        dateStr,
+        compositeScore,
+        activePosition.regime ?? regimeAtBar
+      );
+      pendingSell = null;
+    }
 
-      if (candle.low <= activePosition.stopLoss) {
-        exitPrice = activePosition.stopLoss * (1 - slippage);
-        exitReason = 'Stop Loss Hit';
-      } else if (candle.high >= activePosition.takeProfit) {
-        exitPrice = activePosition.takeProfit * (1 - slippage);
-        exitReason = 'Take Profit Hit';
-      } else if (decision.decision === 'SELL') {
-        exitPrice = candle.open * (1 - slippage);
-        exitReason = 'Signal Exit (Score Drop)';
-      }
-
-      if (exitReason) {
-        const grossProceeds = activePosition.shares * exitPrice;
-        const sellCosts = calculateTransactionCosts(grossProceeds, true, costMultiplier);
-        const netProceeds = grossProceeds - sellCosts.totalCost;
-        const totalInvested = activePosition.shares * activePosition.entryPrice + activePosition.buyCost;
-        const pnl = netProceeds - totalInvested;
-        const netReturnPct = totalInvested > 0 ? (pnl / totalInvested) * 100 : 0;
-
-        const initialRiskPerShare = Math.max(
-          0.0001,
-          activePosition.entryPrice - activePosition.initialStop
-        );
-        const rMultiple = pnl / (initialRiskPerShare * activePosition.shares || 1);
-
-        capital += pnl;
-
-        trades.push({
-          id: tradeIdCounter++,
-          entryDate: activePosition.entryDate,
-          exitDate: dateStr,
-          entryPrice: Math.round(activePosition.entryPrice * 100) / 100,
-          exitPrice: Math.round(exitPrice * 100) / 100,
-          shares: activePosition.shares,
-          pnl: Math.round(pnl * 100) / 100,
-          netReturnPct: Math.round(netReturnPct * 100) / 100,
-          exitReason,
-          transactionCosts:
-            Math.round((activePosition.buyCost + sellCosts.totalCost) * 100) / 100,
-          entryScore: activePosition.entryScore,
-          exitScore: compositeScore,
-          regime: classifyRegime(atrPct),
-          holdingDays: i - activePosition.entryDateIndex,
-          rMultiple: Math.round(rMultiple * 100) / 100,
-        });
-
-        state = 'FLAT';
-        activePosition = null;
-      }
-    } else if (state === 'FLAT' && decision.decision === 'BUY' && riskStatus.allowedToTrade) {
+    if (pendingBuy && state === 'FLAT') {
       const entryPrice = candle.open * (1 + slippage);
-      const stopLoss = Math.round((entryPrice - stopMult * atr) * 100) / 100;
-      const takeProfit = Math.round((entryPrice + targetMult * atr) * 100) / 100;
+      const stopLoss = Math.round((entryPrice - stopMult * pendingBuy.atr) * 100) / 100;
+      const takeProfit = Math.round((entryPrice + targetMult * pendingBuy.atr) * 100) / 100;
 
       const sizing = evaluateRisk(capital, peakCapital, entryPrice, stopLoss, config);
 
@@ -269,12 +293,67 @@ export function runBacktestSimulation(
             stopLoss,
             takeProfit,
             buyCost: buyCosts.totalCost,
-            entryScore: compositeScore,
+            entryScore: pendingBuy.score,
             peakPrice: candle.high,
             entryDateIndex: i,
+            regime: regimeAtBar,
           };
         }
       }
+      pendingBuy = null;
+    }
+
+    // 5. Intrabar protective exits for an open position.
+    if (state === 'LONG' && activePosition) {
+      // Optional trailing stop ratchets up with the highest price seen.
+      if (config.trailingStop) {
+        activePosition.peakPrice = Math.max(activePosition.peakPrice, candle.high);
+        const trailed = activePosition.peakPrice - stopMult * atr;
+        if (trailed > activePosition.stopLoss) {
+          activePosition.stopLoss = Math.round(trailed * 100) / 100;
+        }
+      }
+
+      if (candle.low <= activePosition.stopLoss) {
+        closePosition(
+          activePosition.stopLoss * (1 - slippage),
+          'Stop Loss Hit',
+          i,
+          dateStr,
+          compositeScore,
+          activePosition.regime ?? regimeAtBar
+        );
+      } else if (candle.high >= activePosition.takeProfit) {
+        closePosition(
+          activePosition.takeProfit * (1 - slippage),
+          'Take Profit Hit',
+          i,
+          dateStr,
+          compositeScore,
+          activePosition.regime ?? regimeAtBar
+        );
+      }
+    }
+
+    // 6. Queue the next order based on THIS session's close, to be filled at
+    //    the next session's open.
+    if (state === 'LONG' && activePosition) {
+      const heldDays = i - activePosition.entryDateIndex;
+      const exitCondition = compositeScore < exitThreshold;
+      sellSignalDays = exitCondition ? sellSignalDays + 1 : 0;
+
+      const confirmed = sellSignalDays >= exitConfirmDays;
+      const matured = heldDays >= minHoldingDays;
+
+      if (confirmed && matured && !pendingSell) {
+        pendingSell = { reason: 'Signal Exit (Score Drop)', score: compositeScore };
+      }
+    } else {
+      sellSignalDays = 0;
+    }
+
+    if (state === 'FLAT' && decision.decision === 'BUY' && riskStatus.allowedToTrade) {
+      if (!pendingBuy) pendingBuy = { score: compositeScore, atr, atrPct };
     }
 
     // Mark equity to market

@@ -76,7 +76,10 @@ export function analyzeSeries(
     config
   );
 
-  const decision = evaluateDecision(state, compositeScore, riskStatus.allowedToTrade);
+  const decision = evaluateDecision(state, compositeScore, riskStatus.allowedToTrade, {
+    buyThreshold: config.buyThreshold,
+    exitThreshold: config.exitThreshold,
+  });
 
   const dailyChangePct =
     previous && previous.close > 0 ? ((latest.close - previous.close) / previous.close) * 100 : 0;

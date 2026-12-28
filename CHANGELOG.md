@@ -7,6 +7,24 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed — backtest correctness & activity
+- **Critical: cash-balance accounting bug.** `capital` is the cash balance and was debited by the
+  full cost basis at entry, but on exit the engine credited only the trade's P&L — double-counting
+  the position value and draining the account on every trade. This starved the position sizer and
+  produced ~1 trade per backtest. Exits now credit the net sale proceeds. Trade counts went from
+  **1 → 26–86** on 5y NSE data.
+- **Lookahead bias removed.** Signals are computed at a session's close but the engine was filling
+  at the *same* session's open. Orders are now queued and filled at the **next** session's open,
+  matching the documented methodology.
+- **Whipsaw exits filtered.** Added `exitConfirmDays` (default 3) and `minHoldingDays` (default 3),
+  so an exit requires several consecutive failing sessions. Average holding period went from
+  **1.9 days → ~10 days**, and exits are now driven by stops/targets rather than score noise.
+- **Configurable thresholds.** `buyThreshold` and `exitThreshold` are now part of the risk config
+  (defaults 70 / 45) and are exposed as sliders on the Risk page along with exit confirmation and
+  minimum holding. Lowering the BUY threshold increases trade frequency.
+- **Regression tests** added in `src/tests/backtest.test.ts` covering cash conservation, next-open
+  execution, exit confirmation and threshold behaviour (68 tests total).
+
 ### Added — Sprint 2 & 3 (interactivity, depth, polish)
 - **Theme system** — dark, light and high-contrast themes driven by CSS variables, with a
   three-state `ThemeToggle`, persistence in `localStorage`, and a pre-paint init script to

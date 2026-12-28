@@ -12,6 +12,18 @@ export interface RiskConfig {
   slippageBps?: number;
   /** When true, the stop trails the highest price reached since entry. */
   trailingStop?: boolean;
+  /**
+   * How many consecutive sessions the exit condition must hold before an exit
+   * order is queued. Filters single-day score noise (whipsaw) around the exit
+   * threshold. 1 = exit on the first failing session.
+   */
+  exitConfirmDays?: number;
+  /** Minimum sessions to hold a position before a signal exit can trigger. */
+  minHoldingDays?: number;
+  /** Composite score required to open a position (default 70). */
+  buyThreshold?: number;
+  /** Composite score below which an exit becomes eligible (default 45). */
+  exitThreshold?: number;
 }
 
 export const DEFAULT_RISK_CONFIG: RiskConfig = {
@@ -24,6 +36,10 @@ export const DEFAULT_RISK_CONFIG: RiskConfig = {
   takeProfitAtrMult: 3,
   slippageBps: 0,
   trailingStop: false,
+  exitConfirmDays: 3,
+  minHoldingDays: 3,
+  buyThreshold: 70,
+  exitThreshold: 45,
 };
 
 export interface RiskStatus {
@@ -41,7 +57,30 @@ export function resolveRiskConfig(config?: Partial<RiskConfig>): RiskConfig {
     takeProfitAtrMult: config?.takeProfitAtrMult ?? DEFAULT_RISK_CONFIG.takeProfitAtrMult,
     slippageBps: config?.slippageBps ?? DEFAULT_RISK_CONFIG.slippageBps,
     trailingStop: config?.trailingStop ?? DEFAULT_RISK_CONFIG.trailingStop,
+    exitConfirmDays: Math.max(
+      1,
+      config?.exitConfirmDays ?? DEFAULT_RISK_CONFIG.exitConfirmDays ?? 1
+    ),
+    minHoldingDays: Math.max(
+      0,
+      config?.minHoldingDays ?? DEFAULT_RISK_CONFIG.minHoldingDays ?? 0
+    ),
+    buyThreshold: clampThreshold(
+      config?.buyThreshold ?? DEFAULT_RISK_CONFIG.buyThreshold ?? 70,
+      0,
+      100
+    ),
+    exitThreshold: clampThreshold(
+      config?.exitThreshold ?? DEFAULT_RISK_CONFIG.exitThreshold ?? 45,
+      0,
+      100
+    ),
   };
+}
+
+function clampThreshold(value: number, min: number, max: number): number {
+  if (!Number.isFinite(value)) return (min + max) / 2;
+  return Math.min(max, Math.max(min, value));
 }
 
 export function evaluateRisk(
