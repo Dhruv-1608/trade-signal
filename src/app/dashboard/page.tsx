@@ -24,7 +24,15 @@ export default function DashboardPage() {
   
   // Fetch live data
   React.useEffect(() => {
-    fetchLiveStockData(selectedSymbol).then(setLiveData);
+    fetchLiveStockData(selectedSymbol).then(res => {
+      setLiveData({
+        ...res,
+        dataSource: 'Yahoo Finance (Live Market Feed)',
+        downloadDate: new Date().toISOString().split('T')[0]
+      });
+    }).catch(err => {
+      console.error('Failed to fetch live data:', err);
+    });
   }, [selectedSymbol]);
 
   const latestIndex = dataset.candles.length - 1;
