@@ -1,9 +1,5 @@
 import { OHLCV } from '../types/market';
-import { calculateTrendFactor } from '../factors/trend';
-import { calculateMomentumFactor } from '../factors/momentum';
-import { calculateVolumeFactor } from '../factors/volume';
-import { calculateVolatilityFactor } from '../factors/volatility';
-import { calculateBreakoutFactor } from '../factors/breakout';
+import { computeFactorSeries } from '../factors/series';
 import { calculateCompositeScore, FactorWeights, DEFAULT_WEIGHTS } from '../trading/scoring';
 import { evaluateDecision, PortfolioState, EXIT_THRESHOLD } from '../trading/decisions';
 import { evaluateRisk, DEFAULT_RISK_CONFIG, resolveRiskConfig, RiskConfig } from '../trading/risk';
@@ -73,6 +69,16 @@ export interface BacktestSummary {
   avgLoss: number;
   avgHoldingDays: number;
   totalCosts: number;
+  /** Percentage of sessions with an open position (market exposure). */
+  exposurePct: number;
+  /** Average realised R-multiple across closed trades. */
+  avgRMultiple: number;
+  /** Longest run of consecutive losing trades. */
+  maxConsecutiveLosses: number;
+  /** Best single-trade P&L. */
+  largestWin: number;
+  /** Worst single-trade P&L. */
+  largestLoss: number;
   trades: TradeRecord[];
   equityCurve: EquityCurvePoint[];
   monthlyReturns: Record<string, number>;
@@ -135,6 +141,8 @@ export function runBacktestSimulation(
 
   const trades: TradeRecord[] = [];
   const equityCurve: EquityCurvePoint[] = [];
+  let investedSessions = 0;
+  let sessionsProcessed = 0;
   const monthlyReturns: Record<string, number> = {};
   const monthlyEquityTracker: Record<string, { start: number; end: number }> = {};
 
@@ -191,8 +199,11 @@ export function runBacktestSimulation(
     activePosition = null;
   };
 
-  // Pre-compute ATR once; recalculating inside the bar loop is O(n^2).
+  // Pre-compute ATR and every factor score once, in a single linear pass.
+  // Recomputing indicators inside the bar loop was O(n^2) per backtest, which
+  // made the Research page (13 backtests) very slow.
   const atrSeries = calculateATR(candles, 14);
+  const factorSeries = computeFactorSeries(candles);
 
   // Benchmark: use supplied benchmark candles when available, otherwise
   // compare against a passive buy-and-hold of the same instrument.
@@ -224,20 +235,14 @@ export function runBacktestSimulation(
       monthlyEquityTracker[monthKey] = { start: capital, end: capital };
     }
 
-    // 1. Factor scores & composite
-    const trend = calculateTrendFactor(candles, i);
-    const momentum = calculateMomentumFactor(candles, i);
-    const volume = calculateVolumeFactor(candles, i);
-    const volatility = calculateVolatilityFactor(candles, i);
-    const breakout = calculateBreakoutFactor(candles, i);
-
+    // 1. Factor scores & composite (precomputed linear-time series)
     const compositeScore = calculateCompositeScore(
       {
-        trend: trend.score,
-        momentum: momentum.score,
-        volume: volume.score,
-        volatility: volatility.score,
-        breakout: breakout.score,
+        trend: factorSeries.trend[i],
+        momentum: factorSeries.momentum[i],
+        volume: factorSeries.volume[i],
+        volatility: factorSeries.volatility[i],
+        breakout: factorSeries.breakout[i],
       },
       weights
     );
@@ -360,6 +365,7 @@ export function runBacktestSimulation(
     let currentPortfolioValue = capital;
     if (state === 'LONG' && activePosition) {
       currentPortfolioValue = capital + activePosition.shares * candle.close;
+      investedSessions += 1;
     }
 
     if (currentPortfolioValue > peakCapital) peakCapital = currentPortfolioValue;
@@ -381,6 +387,7 @@ export function runBacktestSimulation(
       benchmarkEquity: Math.round(benchmarkVal * 100) / 100,
       drawdownPct: Math.round(drawdown * 100) / 100,
     });
+    sessionsProcessed += 1;
   }
 
   // Monthly returns
@@ -410,6 +417,26 @@ export function runBacktestSimulation(
     finalCapital > 0 && initialCapital > 0
       ? (Math.pow(finalCapital / initialCapital, 1 / years) - 1) * 100
       : -100;
+
+  // Trade-shape statistics: exposure, R-multiples and streaks.
+  const exposurePct =
+    sessionsProcessed > 0 ? (investedSessions / sessionsProcessed) * 100 : 0;
+  const avgRMultiple =
+    trades.length > 0
+      ? trades.reduce((a, t) => a + (t.rMultiple ?? 0), 0) / trades.length
+      : 0;
+  let maxConsecutiveLosses = 0;
+  let currentLossStreak = 0;
+  for (const t of trades) {
+    if (t.pnl < 0) {
+      currentLossStreak += 1;
+      if (currentLossStreak > maxConsecutiveLosses) maxConsecutiveLosses = currentLossStreak;
+    } else {
+      currentLossStreak = 0;
+    }
+  }
+  const largestWin = wins.length > 0 ? Math.max(...wins.map((t) => t.pnl)) : 0;
+  const largestLoss = losses.length > 0 ? Math.min(...losses.map((t) => t.pnl)) : 0;
 
   // Risk-adjusted metrics from the actual equity curve
   const equityValues = equityCurve.map((p) => p.equity);
@@ -463,6 +490,11 @@ export function runBacktestSimulation(
     avgLoss: Math.round(avgLoss * 100) / 100,
     avgHoldingDays: Math.round(avgHoldingDays * 100) / 100,
     totalCosts: Math.round(totalCosts * 100) / 100,
+    exposurePct: Math.round(Math.min(100, Math.max(0, exposurePct)) * 100) / 100,
+    avgRMultiple: Math.round(avgRMultiple * 100) / 100,
+    maxConsecutiveLosses,
+    largestWin: Math.round(largestWin * 100) / 100,
+    largestLoss: Math.round(largestLoss * 100) / 100,
     trades,
     equityCurve,
     monthlyReturns,

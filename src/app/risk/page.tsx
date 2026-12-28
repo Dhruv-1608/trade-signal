@@ -98,7 +98,7 @@ export default function RiskPage() {
   const weights = state.weights;
 
   const { dataset, live, error, refresh } = useMarketData(symbol, '5y');
-  const candles = dataset?.candles ?? [];
+  const candles = useMemo(() => dataset?.candles ?? [], [dataset]);
   const latestClose = candles.length > 0 ? candles[candles.length - 1].close : 0;
   const resolved = resolveRiskConfig(riskConfig);
 

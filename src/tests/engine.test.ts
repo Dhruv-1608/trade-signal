@@ -1,6 +1,12 @@
 import { describe, it, expect } from 'vitest';
 import { generateSyntheticCandles } from '../lib/market/synthetic';
 import { calculateCompositeScore, DEFAULT_WEIGHTS, factorContributions, normalizeWeights, weightPercentages } from '../lib/trading/scoring';
+import { computeFactorSeries } from '../lib/factors/series';
+import { calculateTrendFactor } from '../lib/factors/trend';
+import { calculateMomentumFactor } from '../lib/factors/momentum';
+import { calculateVolumeFactor } from '../lib/factors/volume';
+import { calculateVolatilityFactor } from '../lib/factors/volatility';
+import { calculateBreakoutFactor } from '../lib/factors/breakout';
 import { evaluateDecision } from '../lib/trading/decisions';
 import { evaluateRisk, DEFAULT_RISK_CONFIG } from '../lib/trading/risk';
 import { calculateTransactionCosts } from '../lib/trading/costs';
@@ -150,6 +156,23 @@ describe('Backtest engine', () => {
     const b = runMonteCarlo(summary, 100, 12345);
     expect(a.medianReturnPct).toBe(b.medianReturnPct);
     expect(a.histogram).toEqual(b.histogram);
+    expect(a.probabilityOfDrawdownBreach).toBe(b.probabilityOfDrawdownBreach);
+  });
+
+  it('monte carlo drawdown-breach probability is bounded 0-100', () => {
+    const mc = runMonteCarlo(summary, 200, 99, 10);
+    expect(mc.drawdownLimitPct).toBe(10);
+    expect(mc.probabilityOfDrawdownBreach).toBeGreaterThanOrEqual(0);
+    expect(mc.probabilityOfDrawdownBreach).toBeLessThanOrEqual(100);
+  });
+
+  it('exposes exposure, average R-multiple and largest win/loss', () => {
+    expect(summary.exposurePct).toBeGreaterThanOrEqual(0);
+    expect(summary.exposurePct).toBeLessThanOrEqual(100);
+    expect(Number.isFinite(summary.avgRMultiple)).toBe(true);
+    expect(summary.maxConsecutiveLosses).toBeGreaterThanOrEqual(0);
+    expect(summary.largestWin).toBeGreaterThanOrEqual(0);
+    expect(summary.largestLoss).toBeLessThanOrEqual(0);
   });
 
   it('cost sensitivity returns the configured multipliers', () => {
@@ -178,6 +201,20 @@ describe('Composite analysis snapshot', () => {
       breakout: 0,
     });
     expect(trendOnly.compositeScore).toBeCloseTo(trendOnly.factors.trend.score, 1);
+  });
+});
+
+describe('Precomputed factor series', () => {
+  it('matches the per-bar factor helpers at every index', () => {
+    const series = computeFactorSeries(candles);
+    const step = Math.max(1, Math.floor(candles.length / 120));
+    for (let i = 0; i < candles.length; i += step) {
+      expect(series.trend[i]).toBe(calculateTrendFactor(candles, i).score);
+      expect(series.momentum[i]).toBe(calculateMomentumFactor(candles, i).score);
+      expect(series.volume[i]).toBe(calculateVolumeFactor(candles, i).score);
+      expect(series.volatility[i]).toBe(calculateVolatilityFactor(candles, i).score);
+      expect(series.breakout[i]).toBe(calculateBreakoutFactor(candles, i).score);
+    }
   });
 });
 

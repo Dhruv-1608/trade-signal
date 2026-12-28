@@ -55,7 +55,7 @@ export default function ResearchPage() {
   const riskConfig = state.riskConfig;
 
   const { dataset, loading, live, error, refresh } = useMarketData(symbol, '5y');
-  const candles = dataset?.candles ?? [];
+  const candles = useMemo(() => dataset?.candles ?? [], [dataset]);
 
   const [trainFraction, setTrainFraction] = useState(0.7);
   const [mcIterations, setMcIterations] = useState(500);
@@ -73,8 +73,13 @@ export default function ResearchPage() {
   const monteCarlo = useMemo(() => {
     if (ablationResults.length === 0) return null;
     const baseline = ablationResults[0];
-    return runMonteCarlo(baseline.summary, mcIterations);
-  }, [ablationResults, mcIterations]);
+    return runMonteCarlo(
+      baseline.summary,
+      mcIterations,
+      undefined,
+      riskConfig.maxDrawdownLimitPct
+    );
+  }, [ablationResults, mcIterations, riskConfig.maxDrawdownLimitPct]);
 
   const costSensitivity = useMemo(() => {
     if (candles.length < 220) return [];
@@ -252,7 +257,8 @@ export default function ResearchPage() {
           {monteCarlo && (
             <p className="mt-2 text-xs text-muted">
               Monte Carlo profit probability {monteCarlo.probabilityOfProfit}% · 5th–95th percentile{' '}
-              {formatPct(monteCarlo.p5ReturnPct)} to {formatPct(monteCarlo.p95ReturnPct)}
+              {formatPct(monteCarlo.p5ReturnPct)} to {formatPct(monteCarlo.p95ReturnPct)} · circular
+              drawdown-breach risk {monteCarlo.probabilityOfDrawdownBreach}%
             </p>
           )}
         </Card>
@@ -433,13 +439,18 @@ export default function ResearchPage() {
             </label>
           </div>
 
-          <div className="mt-5 grid grid-cols-2 gap-4 sm:grid-cols-5">
+          <div className="mt-5 grid grid-cols-2 gap-4 sm:grid-cols-6">
             {[
               { label: '5th percentile', value: formatPct(monteCarlo.p5ReturnPct), tone: pnlTone(monteCarlo.p5ReturnPct) },
               { label: 'Median', value: formatPct(monteCarlo.medianReturnPct), tone: pnlTone(monteCarlo.medianReturnPct) },
               { label: '95th percentile', value: formatPct(monteCarlo.p95ReturnPct), tone: pnlTone(monteCarlo.p95ReturnPct) },
               { label: 'P(profit)', value: `${monteCarlo.probabilityOfProfit}%`, tone: monteCarlo.probabilityOfProfit >= 50 ? ('positive' as const) : ('warning' as const) },
               { label: '95th DD', value: `${monteCarlo.p95DrawdownPct}%`, tone: 'negative' as const },
+              {
+                label: `P(DD ≥ ${monteCarlo.drawdownLimitPct}%)`,
+                value: `${monteCarlo.probabilityOfDrawdownBreach}%`,
+                tone: monteCarlo.probabilityOfDrawdownBreach <= 20 ? ('positive' as const) : ('warning' as const),
+              },
             ].map((item) => (
               <div key={item.label} className="rounded-xl border border-border bg-surface px-3.5 py-3">
                 <span className="section-title block">{item.label}</span>

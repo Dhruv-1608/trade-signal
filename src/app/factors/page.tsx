@@ -48,7 +48,7 @@ export default function FactorsPage() {
   const { symbol, setSymbol } = useSymbolParam();
   const weights = state.weights;
   const { dataset, loading, live, error, refresh } = useMarketData(symbol, '5y');
-  const candles = dataset?.candles ?? [];
+  const candles = useMemo(() => dataset?.candles ?? [], [dataset]);
 
   const snapshot = useMemo(() => {
     if (candles.length < 50) return null;

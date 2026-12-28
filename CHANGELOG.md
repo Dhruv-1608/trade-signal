@@ -23,7 +23,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   (defaults 70 / 45) and are exposed as sliders on the Risk page along with exit confirmation and
   minimum holding. Lowering the BUY threshold increases trade frequency.
 - **Regression tests** added in `src/tests/backtest.test.ts` covering cash conservation, next-open
-  execution, exit confirmation and threshold behaviour (68 tests total).
+  execution, exit confirmation and threshold behaviour (71 tests total).
 
 ### Added — Sprint 2 & 3 (interactivity, depth, polish)
 - **Theme system** — dark, light and high-contrast themes driven by CSS variables, with a

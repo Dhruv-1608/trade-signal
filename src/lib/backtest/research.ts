@@ -65,6 +65,10 @@ export interface MonteCarloResult {
   probabilityOfProfit: number;
   /** Distribution of max drawdowns from the resampled paths. */
   p95DrawdownPct: number;
+  /** Probability that a resampled path breaches the configured drawdown limit. */
+  probabilityOfDrawdownBreach: number;
+  /** Drawdown limit used for the breach probability (percent). */
+  drawdownLimitPct: number;
   histogram: Array<{ bucket: number; count: number }>;
 }
 
@@ -75,10 +79,12 @@ export interface MonteCarloResult {
 export function runMonteCarlo(
   summary: BacktestSummary,
   iterations: number = 500,
-  seed: number = hashString('tradesignal')
+  seed: number = hashString('tradesignal'),
+  drawdownLimitPct: number = 10
 ): MonteCarloResult {
   const tradeReturns = summary.trades.map((t) => t.netReturnPct);
   const initial = summary.initialCapital;
+  const limit = drawdownLimitPct > 0 ? drawdownLimitPct : 10;
 
   if (tradeReturns.length === 0) {
     return {
@@ -90,6 +96,8 @@ export function runMonteCarlo(
       maxReturnPct: 0,
       probabilityOfProfit: 0,
       p95DrawdownPct: 0,
+      probabilityOfDrawdownBreach: 0,
+      drawdownLimitPct: limit,
       histogram: [],
     };
   }
@@ -145,6 +153,10 @@ export function runMonteCarlo(
       (totalReturns.filter((r) => r > 0).length / totalReturns.length) * 100
     ),
     p95DrawdownPct: Math.round(pct(drawdowns, 0.95) * 100) / 100,
+    probabilityOfDrawdownBreach: Math.round(
+      (drawdowns.filter((d) => d >= limit).length / drawdowns.length) * 100
+    ),
+    drawdownLimitPct: limit,
     histogram,
   };
 }

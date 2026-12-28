@@ -85,7 +85,7 @@ export default function DashboardPage() {
   const { dataset, loading, live, cached, fetchedAt, refresh, error } = useMarketData(symbol, '5y');
   const scan = useScan(false);
 
-  const candles = dataset?.candles ?? [];
+  const candles = useMemo(() => dataset?.candles ?? [], [dataset]);
 
   const snapshot = useMemo(() => {
     if (candles.length < 50) return null;
@@ -367,6 +367,51 @@ export default function DashboardPage() {
             <p className="mt-5 border-t border-border pt-4 text-[12.5px] leading-relaxed text-body">
               {snapshot.decision.explanation}
             </p>
+
+            {/* Decision audit trail — the exact gates evaluated, in order */}
+            <ol className="mt-4 space-y-2 border-t border-border pt-4 text-[11.5px]">
+              <li className="flex items-start gap-2">
+                <span
+                  className={cn(
+                    'mt-1 h-1.5 w-1.5 shrink-0 rounded-full',
+                    snapshot.compositeScore >= snapshot.decision.buyThreshold
+                      ? 'bg-positive'
+                      : 'bg-warning'
+                  )}
+                />
+                <span className="text-muted">
+                  <span className="font-medium text-body">Composite score</span>{' '}
+                  <span className="data-value">{snapshot.compositeScore}</span> vs BUY threshold{' '}
+                  <span className="data-value">{snapshot.decision.buyThreshold}</span>{' '}
+                  <span className="text-body">
+                    ({snapshot.compositeScore >= snapshot.decision.buyThreshold ? 'met' : 'not met'})
+                  </span>
+                </span>
+              </li>
+              <li className="flex items-start gap-2">
+                <span
+                  className={cn(
+                    'mt-1 h-1.5 w-1.5 shrink-0 rounded-full',
+                    snapshot.riskStatus.allowedToTrade ? 'bg-positive' : 'bg-negative'
+                  )}
+                />
+                <span className="text-muted">
+                  <span className="font-medium text-body">Risk gate</span>{' '}
+                  {snapshot.riskStatus.allowedToTrade ? 'passed' : 'blocked'} —{' '}
+                  {snapshot.riskStatus.reason}
+                </span>
+              </li>
+              <li className="flex items-start gap-2">
+                <span className="mt-1 h-1.5 w-1.5 shrink-0 rounded-full bg-primary" />
+                <span className="text-muted">
+                  <span className="font-medium text-body">Final decision</span>{' '}
+                  <span className={cn('font-semibold', toneText[decisionTone])}>
+                    {snapshot.decision.decision}
+                  </span>{' '}
+                  · state <span className="text-body">{snapshot.decision.state}</span>
+                </span>
+              </li>
+            </ol>
           </div>
 
           {/* Risk status + price snapshot */}

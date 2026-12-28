@@ -53,7 +53,7 @@ export default function BacktestPage() {
   const riskConfig = state.riskConfig;
 
   const { dataset, loading, live, error, refresh } = useMarketData(symbol, '5y');
-  const candles = dataset?.candles ?? [];
+  const candles = useMemo(() => dataset?.candles ?? [], [dataset]);
 
   const [sortKey, setSortKey] = useState<SortKey>('id');
   const [sortDir, setSortDir] = useState<SortDir>('asc');
@@ -280,8 +280,20 @@ export default function BacktestPage() {
             { label: 'Calmar Ratio', value: summary.calmarRatio, tone: summary.calmarRatio >= 0.5 ? ('positive' as const) : ('neutral' as const) },
             { label: 'Avg Holding', value: `${summary.avgHoldingDays}d`, tone: 'neutral' as const },
             { label: 'Avg Win / Loss', value: `${formatINR(summary.avgWin, 0)} / ${formatINR(summary.avgLoss, 0)}`, tone: 'neutral' as const },
-          ].map((item) => (
-            <div key={item.label} className="px-4 py-4">
+            { label: 'Market Exposure', value: `${summary.exposurePct}%`, tone: 'neutral' as const },
+            { label: 'Avg R-Multiple', value: summary.avgRMultiple, tone: pnlTone(summary.avgRMultiple) },
+            { label: 'Largest Win', value: formatINR(summary.largestWin, 0), tone: 'positive' as const },
+            { label: 'Largest Loss', value: formatINR(summary.largestLoss, 0), tone: 'negative' as const },
+            { label: 'Max Loss Streak', value: `${summary.maxConsecutiveLosses} trades`, tone: 'neutral' as const },
+            { label: 'Total Costs', value: formatINR(summary.totalCosts, 0), tone: 'neutral' as const },
+          ].map((item, i) => (
+            <div
+              key={item.label}
+              className={cn(
+                'px-4 py-4',
+                i >= 6 && 'border-t border-border'
+              )}
+            >
               <span className="section-title block">{item.label}</span>
               <span className={cn('data-value mt-1.5 block text-base font-bold', toneText[item.tone])}>
                 {item.value}
