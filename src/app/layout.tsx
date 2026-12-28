@@ -3,6 +3,8 @@ import './globals.css';
 import { Navbar } from '@/components/layout/Navbar';
 import { AppProvider } from '@/lib/context/AppContext';
 import { ErrorBoundary } from '@/components/layout/ErrorBoundary';
+import { ToastHost } from '@/components/layout/ToastHost';
+import { CommandPalette } from '@/components/layout/CommandPalette';
 
 export const metadata: Metadata = {
   title: {
@@ -53,6 +55,8 @@ export default function RootLayout({
                 </span>
               </div>
             </footer>
+            <ToastHost />
+            <CommandPalette />
           </ErrorBoundary>
         </AppProvider>
       </body>

@@ -6,32 +6,77 @@ import {
   BarChart,
   CartesianGrid,
   Cell,
+  Line,
+  LineChart,
   ResponsiveContainer,
   Tooltip,
   XAxis,
   YAxis,
 } from 'recharts';
-import { ArrowDownRight, ArrowUpRight, Cpu, FlaskConical, Minus } from 'lucide-react';
-import { getSupportedSymbols, loadStockDataset } from '@/lib/market/loader';
+import {
+  Activity,
+  ArrowDownRight,
+  ArrowUpRight,
+  Cpu,
+  Download,
+  FlaskConical,
+  Layers,
+  Minus,
+  RefreshCw,
+  Shuffle,
+  Split,
+  Wifi,
+  WifiOff,
+} from 'lucide-react';
+import { useApp } from '@/lib/context/AppContext';
+import { useMarketData } from '@/lib/hooks/useMarketData';
+import { getUniverse } from '@/lib/market/universe';
 import { runAblationExperiments } from '@/lib/backtest/ablation';
-import { DEFAULT_RISK_CONFIG } from '@/lib/trading/risk';
+import { runCostSensitivity, runMonteCarlo, runWalkForward } from '@/lib/backtest/research';
+import { Breadcrumbs } from '@/components/layout/Breadcrumbs';
 import {
   Badge,
   Card,
   PageHeader,
+  Skeleton,
   SymbolSelect,
 } from '@/components/ui';
-import { cn, formatPct, pnlTone, toneText } from '@/lib/utils';
+import { cn, formatINR, formatPct, pnlTone, toneText } from '@/lib/utils';
+import { downloadCsv, toCsv } from '@/lib/export';
 
 export default function ResearchPage() {
-  const symbols = getSupportedSymbols();
-  const [selectedSymbol, setSelectedSymbol] = useState(symbols[0]);
-  const dataset = useMemo(() => loadStockDataset(selectedSymbol), [selectedSymbol]);
+  const { state, setSymbol, toast } = useApp();
+  const symbol = state.selectedSymbol;
+  const weights = state.weights;
+  const riskConfig = state.riskConfig;
+  const universe = getUniverse();
 
-  const ablationResults = useMemo(
-    () => runAblationExperiments(dataset.candles, DEFAULT_RISK_CONFIG),
-    [dataset]
-  );
+  const { dataset, loading, live, refresh } = useMarketData(symbol, '5y');
+  const candles = dataset?.candles ?? [];
+
+  const [trainFraction, setTrainFraction] = useState(0.7);
+  const [mcIterations, setMcIterations] = useState(500);
+
+  const ablationResults = useMemo(() => {
+    if (candles.length < 220) return [];
+    return runAblationExperiments(candles, riskConfig);
+  }, [candles, riskConfig]);
+
+  const walkForward = useMemo(() => {
+    if (candles.length < 450) return null;
+    return runWalkForward(candles, weights, riskConfig, trainFraction);
+  }, [candles, weights, riskConfig, trainFraction]);
+
+  const monteCarlo = useMemo(() => {
+    if (ablationResults.length === 0) return null;
+    const baseline = ablationResults[0];
+    return runMonteCarlo(baseline.summary, mcIterations);
+  }, [ablationResults, mcIterations]);
+
+  const costSensitivity = useMemo(() => {
+    if (candles.length < 220) return [];
+    return runCostSensitivity(candles, weights, riskConfig);
+  }, [candles, weights, riskConfig]);
 
   const baseline = ablationResults[0];
 
@@ -59,14 +104,82 @@ export default function ResearchPage() {
     });
   }, [ablationResults, baseline]);
 
+  const handleExportAblation = () => {
+    const csv = toCsv(
+      ablationResults.map((r) => ({
+        experiment: r.experimentName,
+        netReturnPct: r.summary.netReturnPct,
+        winRate: r.summary.winRate,
+        totalTrades: r.summary.totalTrades,
+        profitFactor: r.summary.profitFactor,
+        maxDrawdownPct: r.summary.maxDrawdownPct,
+        sharpeRatio: r.summary.sharpeRatio,
+      })),
+      ['experiment', 'netReturnPct', 'winRate', 'totalTrades', 'profitFactor', 'maxDrawdownPct', 'sharpeRatio']
+    );
+    downloadCsv(`tradesignal-${symbol}-ablation.csv`, csv);
+    toast('Exported ablation results to CSV', 'success');
+  };
+
+  if (!baseline) {
+    return (
+      <div className="mx-auto max-w-7xl space-y-6 px-4 py-8 sm:px-6 lg:px-8">
+        <Skeleton className="h-28 w-full" />
+        <div className="grid gap-5 lg:grid-cols-3">
+          {Array.from({ length: 3 }).map((_, i) => (
+            <Skeleton key={i} className="h-36 w-full" />
+          ))}
+        </div>
+        <Skeleton className="h-96 w-full" />
+      </div>
+    );
+  }
+
   return (
     <div className="mx-auto max-w-7xl space-y-7 px-4 py-8 sm:px-6 lg:px-8">
+      <Breadcrumbs items={[{ label: 'Research' }]} />
+
       <PageHeader
         eyebrow="Research lab"
         title="Factor Ablation & Sensitivity"
-        description={`Evaluate the marginal contribution of each factor for ${selectedSymbol} by removing it and renormalizing the remaining weights. Results expose how much the full model depends on each component.`}
-        actions={<SymbolSelect symbols={symbols} value={selectedSymbol} onChange={setSelectedSymbol} />}
+        description={`Robustness testing for ${symbol}: leave-one-out factor ablation, walk-forward split, Monte Carlo bootstrapping and transaction-cost sensitivity.`}
+        actions={
+          <div className="flex items-center gap-2">
+            <SymbolSelect
+              symbols={universe.map((u) => u.symbol)}
+              value={symbol}
+              onChange={(s) => {
+                setSymbol(s);
+                toast(`Switched to ${s}`, 'info');
+              }}
+            />
+            <button
+              type="button"
+              onClick={() => {
+                refresh();
+                toast('Refreshing data…', 'info');
+              }}
+              className="btn-secondary px-3 py-2"
+              aria-label="Refresh market data"
+            >
+              <RefreshCw className={cn('h-4 w-4', loading && 'animate-spin')} />
+            </button>
+          </div>
+        }
       />
+
+      <div className="flex flex-wrap items-center gap-x-5 gap-y-1.5 rounded-xl border border-border bg-surface/60 px-4 py-2.5 text-[11px] text-muted">
+        <span className="flex items-center gap-1.5">
+          {live ? (
+            <Wifi className="h-3.5 w-3.5 text-positive" />
+          ) : (
+            <WifiOff className="h-3.5 w-3.5 text-warning" />
+          )}
+          <span className="font-medium text-slate-300">{dataset?.dataSource}</span>
+        </span>
+        <span>· {candles.length} sessions</span>
+        <span>· weights {Object.values(weights).map((w) => Math.round(w * 100)).join('/')}</span>
+      </div>
 
       {/* Insight cards */}
       <div className="grid grid-cols-1 gap-5 lg:grid-cols-3">
@@ -89,12 +202,7 @@ export default function ResearchPage() {
           {mostImpactful && (
             <p className="mt-2 text-xs text-muted">
               Removing it shifts return by{' '}
-              <span
-                className={cn(
-                  'font-semibold',
-                  toneText[pnlTone(mostImpactful.summary.netReturnPct - baseline.summary.netReturnPct)]
-                )}
-              >
+              <span className={cn('font-semibold', toneText[pnlTone(mostImpactful.summary.netReturnPct - baseline.summary.netReturnPct)])}>
                 {formatPct(mostImpactful.summary.netReturnPct - baseline.summary.netReturnPct)}
               </span>{' '}
               versus the full model.
@@ -103,18 +211,26 @@ export default function ResearchPage() {
         </Card>
 
         <Card>
-          <span className="section-title">Experiments</span>
-          <div className="data-value mt-2 text-3xl font-extrabold text-white">
-            {ablationResults.length}
-          </div>
-          <p className="mt-2 text-xs text-muted">
-            Full model plus one leave-one-out run per factor, all on identical candles and risk
-            settings.
-          </p>
+          <span className="section-title">Robustness</span>
+          {walkForward ? (
+            <div className="mt-2 flex items-center gap-2">
+              <Badge tone={walkForward.robust ? 'positive' : 'warning'} dot>
+                {walkForward.robust ? 'Holds out-of-sample' : 'Weak out-of-sample'}
+              </Badge>
+            </div>
+          ) : (
+            <span className="mt-2 block text-xs text-muted">Need 450+ sessions for walk-forward.</span>
+          )}
+          {monteCarlo && (
+            <p className="mt-2 text-xs text-muted">
+              Monte Carlo profit probability {monteCarlo.probabilityOfProfit}% · 5th–95th percentile{' '}
+              {formatPct(monteCarlo.p5ReturnPct)} to {formatPct(monteCarlo.p95ReturnPct)}
+            </p>
+          )}
         </Card>
       </div>
 
-      {/* Chart */}
+      {/* Ablation chart */}
       <Card className="overflow-hidden p-5 sm:p-6">
         <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
           <div className="flex items-start gap-3">
@@ -122,14 +238,20 @@ export default function ResearchPage() {
               <FlaskConical className="h-4 w-4" />
             </div>
             <div>
-              <h3 className="text-base font-bold text-white">
-                Net Return by Experiment ({selectedSymbol})
-              </h3>
+              <h3 className="text-base font-bold text-white">Net Return by Experiment ({symbol})</h3>
               <p className="mt-0.5 text-xs text-muted">
                 Green = positive net return, red = negative net return.
               </p>
             </div>
           </div>
+          <button
+            type="button"
+            onClick={handleExportAblation}
+            className="inline-flex items-center gap-1.5 rounded-lg border border-border bg-surface px-3 py-1.5 text-[11px] font-medium text-slate-300 transition-colors hover:border-border-strong hover:text-white"
+          >
+            <Download className="h-3.5 w-3.5" />
+            Export CSV
+          </button>
         </div>
 
         <div className="mt-5 h-[300px] w-full">
@@ -183,14 +305,221 @@ export default function ResearchPage() {
         </div>
       </Card>
 
-      {/* Results table */}
+      {/* Walk-forward */}
+      {walkForward && (
+        <Card className="p-6">
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+            <div className="flex items-center gap-2.5">
+              <Split className="h-5 w-5 text-primary-light" />
+              <div>
+                <h2 className="text-base font-bold text-white">Walk-Forward Analysis</h2>
+                <p className="mt-0.5 text-xs text-muted">
+                  Split date {walkForward.splitDate} · {Math.round(trainFraction * 100)}% in-sample /{' '}
+                  {Math.round((1 - trainFraction) * 100)}% out-of-sample
+                </p>
+              </div>
+            </div>
+            <label className="flex items-center gap-2 text-[11px] text-muted">
+              <span>Train split</span>
+              <input
+                type="range"
+                min={0.5}
+                max={0.85}
+                step={0.05}
+                value={trainFraction}
+                onChange={(e) => setTrainFraction(Number(e.target.value))}
+                className="h-1.5 w-32 cursor-pointer appearance-none rounded-full bg-white/[0.08] accent-primary [&::-webkit-slider-thumb]:h-3 [&::-webkit-slider-thumb]:w-3 [&::-webkit-slider-thumb]:appearance-none [&::-webkit-slider-thumb]:rounded-full [&::-webkit-slider-thumb]:bg-primary-light"
+              />
+              <span className="data-value w-8 text-primary-light">{Math.round(trainFraction * 100)}%</span>
+            </label>
+          </div>
+
+          <div className="mt-5 grid grid-cols-1 gap-4 sm:grid-cols-2">
+            {[
+              { title: 'In-sample (training)', summary: walkForward.train },
+              { title: 'Out-of-sample (test)', summary: walkForward.test },
+            ].map(({ title, summary }) => (
+              <div key={title} className="rounded-xl border border-border bg-surface p-4">
+                <div className="flex items-center justify-between">
+                  <span className="section-title">{title}</span>
+                  <Badge tone={pnlTone(summary.netReturnPct)}>{formatPct(summary.netReturnPct)}</Badge>
+                </div>
+                <div className="mt-3 grid grid-cols-2 gap-3 text-xs sm:grid-cols-4">
+                  <div>
+                    <span className="block text-[10px] uppercase tracking-wider text-muted">Trades</span>
+                    <span className="data-value mt-0.5 block font-bold text-white">{summary.totalTrades}</span>
+                  </div>
+                  <div>
+                    <span className="block text-[10px] uppercase tracking-wider text-muted">Win rate</span>
+                    <span className="data-value mt-0.5 block font-bold text-white">{summary.winRate}%</span>
+                  </div>
+                  <div>
+                    <span className="block text-[10px] uppercase tracking-wider text-muted">Max DD</span>
+                    <span className="data-value mt-0.5 block font-bold text-negative">{summary.maxDrawdownPct}%</span>
+                  </div>
+                  <div>
+                    <span className="block text-[10px] uppercase tracking-wider text-muted">Sharpe</span>
+                    <span className="data-value mt-0.5 block font-bold text-white">{summary.sharpeRatio}</span>
+                  </div>
+                </div>
+              </div>
+            ))}
+          </div>
+        </Card>
+      )}
+
+      {/* Monte Carlo */}
+      {monteCarlo && monteCarlo.histogram.length > 0 && (
+        <Card className="p-6">
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+            <div className="flex items-center gap-2.5">
+              <Shuffle className="h-5 w-5 text-primary-light" />
+              <div>
+                <h2 className="text-base font-bold text-white">Monte Carlo Trade Resampling</h2>
+                <p className="mt-0.5 text-xs text-muted">
+                  {monteCarlo.iterations} iterations resampling trade outcomes with replacement.
+                </p>
+              </div>
+            </div>
+            <label className="flex items-center gap-2 text-[11px] text-muted">
+              <span>Iterations</span>
+              <input
+                type="range"
+                min={200}
+                max={2000}
+                step={100}
+                value={mcIterations}
+                onChange={(e) => setMcIterations(Number(e.target.value))}
+                className="h-1.5 w-32 cursor-pointer appearance-none rounded-full bg-white/[0.08] accent-primary [&::-webkit-slider-thumb]:h-3 [&::-webkit-slider-thumb]:w-3 [&::-webkit-slider-thumb]:appearance-none [&::-webkit-slider-thumb]:rounded-full [&::-webkit-slider-thumb]:bg-primary-light"
+              />
+              <span className="data-value w-10 text-primary-light">{mcIterations}</span>
+            </label>
+          </div>
+
+          <div className="mt-5 grid grid-cols-2 gap-4 sm:grid-cols-5">
+            {[
+              { label: '5th percentile', value: formatPct(monteCarlo.p5ReturnPct), tone: pnlTone(monteCarlo.p5ReturnPct) },
+              { label: 'Median', value: formatPct(monteCarlo.medianReturnPct), tone: pnlTone(monteCarlo.medianReturnPct) },
+              { label: '95th percentile', value: formatPct(monteCarlo.p95ReturnPct), tone: pnlTone(monteCarlo.p95ReturnPct) },
+              { label: 'P(profit)', value: `${monteCarlo.probabilityOfProfit}%`, tone: monteCarlo.probabilityOfProfit >= 50 ? ('positive' as const) : ('warning' as const) },
+              { label: '95th DD', value: `${monteCarlo.p95DrawdownPct}%`, tone: 'negative' as const },
+            ].map((item) => (
+              <div key={item.label} className="rounded-xl border border-border bg-surface px-3.5 py-3">
+                <span className="section-title block">{item.label}</span>
+                <span className={cn('data-value mt-1.5 block text-lg font-bold', toneText[item.tone])}>
+                  {item.value}
+                </span>
+              </div>
+            ))}
+          </div>
+
+          <div className="mt-5 h-[220px] w-full">
+            <ResponsiveContainer width="100%" height="100%">
+              <BarChart data={monteCarlo.histogram} margin={{ top: 8, right: 8, left: -18, bottom: 0 }}>
+                <CartesianGrid strokeDasharray="4 4" stroke="#1e293b" vertical={false} />
+                <XAxis
+                  dataKey="bucket"
+                  stroke="#64748b"
+                  fontSize={10}
+                  tickLine={false}
+                  axisLine={{ stroke: '#1e293b' }}
+                  tickFormatter={(v: number) => `${v}%`}
+                  minTickGap={24}
+                />
+                <YAxis stroke="#64748b" fontSize={11} tickLine={false} axisLine={false} allowDecimals={false} />
+                <Tooltip
+                  cursor={{ fill: 'rgba(148,163,184,0.06)' }}
+                  contentStyle={{ background: '#0f172a', border: '1px solid #2b3a52', borderRadius: 12, fontSize: 12 }}
+                  labelStyle={{ color: '#94a3b8' }}
+                  formatter={(value: number) => [value, 'iterations']}
+                />
+                <Bar dataKey="count" radius={[4, 4, 0, 0]} isAnimationActive={false}>
+                  {monteCarlo.histogram.map((d, i) => (
+                    <Cell key={i} fill={d.bucket >= 0 ? '#10b981' : '#f43f5e'} fillOpacity={0.8} />
+                  ))}
+                </Bar>
+              </BarChart>
+            </ResponsiveContainer>
+          </div>
+        </Card>
+      )}
+
+      {/* Cost sensitivity */}
+      {costSensitivity.length > 0 && (
+        <Card className="p-6">
+          <div className="flex items-center gap-2.5">
+            <Layers className="h-5 w-5 text-primary-light" />
+            <div>
+              <h2 className="text-base font-bold text-white">Transaction Cost Sensitivity</h2>
+              <p className="mt-0.5 text-xs text-muted">
+                How net return degrades as brokerage, STT, GST and stamp duty are scaled.
+              </p>
+            </div>
+          </div>
+
+          <div className="mt-5 h-[240px] w-full">
+            <ResponsiveContainer width="100%" height="100%">
+              <LineChart data={costSensitivity} margin={{ top: 8, right: 12, left: -12, bottom: 0 }}>
+                <CartesianGrid strokeDasharray="4 4" stroke="#1e293b" vertical={false} />
+                <XAxis
+                  dataKey="label"
+                  stroke="#64748b"
+                  fontSize={10}
+                  tickLine={false}
+                  axisLine={{ stroke: '#1e293b' }}
+                  interval={0}
+                />
+                <YAxis
+                  stroke="#64748b"
+                  fontSize={11}
+                  tickLine={false}
+                  axisLine={false}
+                  tickFormatter={(v: number) => `${v}%`}
+                />
+                <Tooltip
+                  contentStyle={{ background: '#0f172a', border: '1px solid #2b3a52', borderRadius: 12, fontSize: 12 }}
+                  labelStyle={{ color: '#94a3b8' }}
+                  formatter={(value: number, name: string) => [`${value}%`, name]}
+                />
+                <Line
+                  type="monotone"
+                  dataKey="netReturnPct"
+                  stroke="#3b82f6"
+                  strokeWidth={2.2}
+                  dot={{ r: 3, fill: '#60a5fa' }}
+                  activeDot={{ r: 5 }}
+                  name="Net return"
+                />
+              </LineChart>
+            </ResponsiveContainer>
+          </div>
+
+          <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-5">
+            {costSensitivity.map((point) => (
+              <div key={point.multiplier} className="rounded-xl border border-border bg-surface px-3 py-2.5">
+                <span className="block text-[10px] font-semibold uppercase tracking-wider text-muted">
+                  {point.label}
+                </span>
+                <span className={cn('data-value mt-1 block text-sm font-bold', toneText[pnlTone(point.netReturnPct)])}>
+                  {formatPct(point.netReturnPct)}
+                </span>
+                <span className="mt-0.5 block text-[10px] text-muted">
+                  {formatINR(point.totalCosts)} cost
+                </span>
+              </div>
+            ))}
+          </div>
+        </Card>
+      )}
+
+      {/* Ablation table */}
       <Card className="p-0">
         <div className="flex items-center justify-between border-b border-border p-6">
           <div className="flex items-center gap-2.5">
             <Cpu className="h-5 w-5 text-primary-light" />
             <h3 className="text-base font-bold text-white">Ablation Experiment Results</h3>
           </div>
-          <Badge tone="primary">{selectedSymbol}</Badge>
+          <Badge tone="primary">{symbol}</Badge>
         </div>
 
         <div className="overflow-x-auto">
@@ -203,6 +532,7 @@ export default function ResearchPage() {
                 <th className="py-3 px-4 text-right">Win Rate</th>
                 <th className="py-3 px-4 text-right">Trades</th>
                 <th className="py-3 px-4 text-right">Profit Factor</th>
+                <th className="py-3 px-4 text-right">Sharpe</th>
                 <th className="py-3 px-4 text-right">Max Drawdown</th>
               </tr>
             </thead>
@@ -214,10 +544,7 @@ export default function ResearchPage() {
                 return (
                   <tr
                     key={res.experimentName}
-                    className={cn(
-                      'transition-colors hover:bg-white/[0.025]',
-                      isBaseline && 'bg-primary/[0.04]'
-                    )}
+                    className={cn('transition-colors hover:bg-white/[0.025]', isBaseline && 'bg-primary/[0.04]')}
                   >
                     <td className="py-3.5 px-4">
                       <div className="flex items-center gap-2">
@@ -230,9 +557,7 @@ export default function ResearchPage() {
                             key={factor}
                             className={cn(
                               'rounded px-1.5 py-0.5 text-[10px] font-medium',
-                              w === 0
-                                ? 'bg-negative/10 text-negative line-through'
-                                : 'bg-white/[0.04] text-muted'
+                              w === 0 ? 'bg-negative/10 text-negative line-through' : 'bg-white/[0.04] text-muted'
                             )}
                           >
                             {factor.slice(0, 3)} {(w * 100).toFixed(0)}%
@@ -250,27 +575,16 @@ export default function ResearchPage() {
                         </span>
                       ) : (
                         <span className={cn('data-value inline-flex items-center gap-1 text-xs font-semibold', toneText[deltaTone])}>
-                          {delta >= 0 ? (
-                            <ArrowUpRight className="h-3.5 w-3.5" />
-                          ) : (
-                            <ArrowDownRight className="h-3.5 w-3.5" />
-                          )}
+                          {delta >= 0 ? <ArrowUpRight className="h-3.5 w-3.5" /> : <ArrowDownRight className="h-3.5 w-3.5" />}
                           {formatPct(delta)}
                         </span>
                       )}
                     </td>
-                    <td className="data-value py-3.5 px-4 text-right text-slate-300">
-                      {res.summary.winRate}%
-                    </td>
-                    <td className="data-value py-3.5 px-4 text-right text-slate-300">
-                      {res.summary.totalTrades}
-                    </td>
-                    <td className="data-value py-3.5 px-4 text-right text-slate-300">
-                      {res.summary.profitFactor}
-                    </td>
-                    <td className="data-value py-3.5 px-4 text-right text-negative">
-                      {res.summary.maxDrawdownPct}%
-                    </td>
+                    <td className="data-value py-3.5 px-4 text-right text-slate-300">{res.summary.winRate}%</td>
+                    <td className="data-value py-3.5 px-4 text-right text-slate-300">{res.summary.totalTrades}</td>
+                    <td className="data-value py-3.5 px-4 text-right text-slate-300">{res.summary.profitFactor}</td>
+                    <td className="data-value py-3.5 px-4 text-right text-slate-300">{res.summary.sharpeRatio}</td>
+                    <td className="data-value py-3.5 px-4 text-right text-negative">{res.summary.maxDrawdownPct}%</td>
                   </tr>
                 );
               })}

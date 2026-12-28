@@ -10,9 +10,11 @@ import {
   Cpu,
   Layers,
   Menu,
+  Search,
   ShieldAlert,
   X,
 } from 'lucide-react';
+import { useApp } from '@/lib/context/AppContext';
 import { cn } from '@/lib/utils';
 
 const navItems = [
@@ -26,6 +28,7 @@ const navItems = [
 
 export function Navbar() {
   const pathname = usePathname();
+  const { state, openCommandPalette } = useApp();
   const [open, setOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
 
@@ -100,9 +103,24 @@ export function Navbar() {
 
         {/* Right side */}
         <div className="hidden items-center gap-3 lg:flex">
+          <button
+            type="button"
+            onClick={openCommandPalette}
+            className="flex items-center gap-2 rounded-lg border border-border bg-surface px-3 py-1.5 text-xs text-muted transition-colors hover:border-border-strong hover:text-slate-200"
+            aria-label="Open command palette"
+          >
+            <Search className="h-3.5 w-3.5" />
+            <span>Search…</span>
+            <kbd className="ml-1 rounded border border-border-strong bg-card px-1 py-0.5 text-[10px]">
+              ⌘K
+            </kbd>
+          </button>
           <span className="chip border-border bg-white/[0.03] text-muted">
             <span className="h-1.5 w-1.5 animate-pulse-soft rounded-full bg-positive" />
             Deterministic • NSE
+          </span>
+          <span className="hidden text-xs text-muted xl:inline" title="Active symbol">
+            {state.selectedSymbol}
           </span>
         </div>
 

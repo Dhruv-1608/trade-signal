@@ -7,13 +7,23 @@ export interface TransactionCosts {
   totalCost: number;
 }
 
-export function calculateTransactionCosts(tradeValue: number, isSell: boolean = false): TransactionCosts {
-  // Approximate Indian NSE delivery equity transaction costs
-  const brokerage = Math.min(20, tradeValue * 0.0003); // 0.03% or max Rs 20
-  const stt = isSell ? tradeValue * 0.001 : 0.00; // 0.1% on sell side for delivery
-  const exchangeTxn = tradeValue * 0.0000325; // NSE turnover charge
+/**
+ * Approximate Indian NSE delivery equity transaction costs.
+ *
+ * `costMultiplier` lets the UI run cost-sensitivity experiments (0x = frictionless,
+ * 1x = realistic, 2x = stressed) without changing the underlying model.
+ */
+export function calculateTransactionCosts(
+  tradeValue: number,
+  isSell: boolean = false,
+  costMultiplier: number = 1
+): TransactionCosts {
+  const m = Math.max(0, costMultiplier);
+  const brokerage = Math.min(20, tradeValue * 0.0003) * m; // 0.03% or max Rs 20
+  const stt = (isSell ? tradeValue * 0.001 : 0) * m; // 0.1% on sell side for delivery
+  const exchangeTxn = tradeValue * 0.0000325 * m; // NSE turnover charge
   const gst = (brokerage + exchangeTxn) * 0.18; // 18% GST on brokerage + txn
-  const stampDuty = isSell ? 0 : tradeValue * 0.00015; // 0.015% on buy side
+  const stampDuty = (isSell ? 0 : tradeValue * 0.00015) * m; // 0.015% on buy side
 
   const totalCost = brokerage + stt + exchangeTxn + gst + stampDuty;
 

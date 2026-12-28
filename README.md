@@ -39,6 +39,35 @@ TradeSignal provides a transparent, explainable, quantitative framework for eval
 
 ---
 
+## 🔌 Live Market Data
+
+TradeSignal streams real daily OHLCV candles from Yahoo Finance through a server-side proxy:
+
+- `GET /api/market?symbol=RELIANCE&range=5y` — validated dataset (Zod) for one instrument, cached for 5 minutes in memory and served with `s-maxage` edge caching.
+- `GET /api/scan` — composite-score snapshot for the whole universe, ranked descending (optional `?includeIndex=true`).
+
+The universe covers 15 NSE instruments plus the NIFTY 50 index. If the upstream feed is unavailable the API returns a deterministic, seeded **simulated** series and every surface labels it clearly — simulated data is never presented as real market data.
+
+| Endpoint | Response |
+|---|---|
+| `/api/market?symbol=TCS` | `200` + dataset JSON |
+| `/api/market?symbol=BOGUS` | `404` |
+| `/api/market?symbol=TCS&range=99y` | `400` |
+| `/api/scan` | `200` + ranked rows |
+
+## 🔬 Research & Robustness
+
+The Research page runs four independent checks on the selected instrument:
+
+- **Ablation** — leave-one-out factor removal with renormalized weights.
+- **Walk-forward** — in-sample / out-of-sample split (adjustable train fraction).
+- **Monte Carlo** — deterministic seeded resampling of trade outcomes.
+- **Cost sensitivity** — net return across 0× to 3× transaction-cost multipliers.
+
+Performance metrics (Sharpe, Sortino, Calmar, alpha, beta, expectancy, R-multiple) are computed from the actual equity curve rather than hard-coded.
+
+---
+
 ## 🛠️ Technology Stack
 
 - **Framework:** Next.js with App Router

@@ -14,9 +14,13 @@ export const stockDatasetSchema = z.object({
   symbol: z.string().min(1, 'Symbol is required'),
   name: z.string().min(1, 'Name is required'),
   exchange: z.string().default('NSE'),
+  sector: z.string().optional(),
   dataSource: z.string().min(1, 'Data source is required'),
   downloadDate: z.string(),
   adjustmentMethodology: z.string(),
+  isLive: z.boolean().optional(),
+  currency: z.string().optional(),
+  previousClose: z.number().positive().optional(),
   candles: z.array(ohlcvSchema).min(50, 'At least 50 historical candles required for indicator warm-up'),
 });
 

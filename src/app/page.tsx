@@ -12,6 +12,7 @@ import {
   ShieldCheck,
   Sparkles,
   TrendingUp,
+  Wifi,
 } from 'lucide-react';
 
 const factors = [
@@ -79,7 +80,7 @@ const workflow = [
   {
     step: '01',
     title: 'Select an instrument',
-    body: 'Pick from NSE equities with 600-session OHLCV datasets and validated price integrity.',
+    body: 'Pick from 15 NSE equities and indices with 5-year OHLCV history streamed server-side and validated for price integrity.',
     icon: Layers,
   },
   {
@@ -144,12 +145,13 @@ export default function LandingPage() {
             </div>
 
             {/* Trust metrics */}
-            <dl className="mx-auto mt-14 grid max-w-2xl grid-cols-2 gap-px overflow-hidden rounded-2xl border border-border bg-border sm:grid-cols-4">
+            <dl className="mx-auto mt-14 grid max-w-3xl grid-cols-2 gap-px overflow-hidden rounded-2xl border border-border bg-border sm:grid-cols-5">
               {[
                 { label: 'Factors', value: '5' },
                 { label: 'Decision thresholds', value: '70 / 45' },
                 { label: 'Risk per trade', value: '1%' },
                 { label: 'Max drawdown', value: '10%' },
+                { label: 'NSE instruments', value: '15' },
               ].map((m) => (
                 <div key={m.label} className="bg-card/90 px-4 py-5">
                   <dt className="section-title">{m.label}</dt>

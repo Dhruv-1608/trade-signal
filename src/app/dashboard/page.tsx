@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useMemo, useEffect } from 'react';
+import React, { useMemo } from 'react';
 import {
   Activity,
   AlertTriangle,
@@ -10,22 +10,26 @@ import {
   CircleDot,
   Gauge,
   Layers,
+  RefreshCw,
   ShieldCheck,
   Sparkles,
   TrendingUp,
+  Wifi,
+  WifiOff,
 } from 'lucide-react';
-import { getSupportedSymbols, loadStockDataset } from '@/lib/market/loader';
-import { calculateTrendFactor } from '@/lib/factors/trend';
-import { calculateMomentumFactor } from '@/lib/factors/momentum';
-import { calculateVolumeFactor } from '@/lib/factors/volume';
-import { calculateVolatilityFactor } from '@/lib/factors/volatility';
-import { calculateBreakoutFactor } from '@/lib/factors/breakout';
-import { calculateCompositeScore, DEFAULT_WEIGHTS } from '@/lib/trading/scoring';
-import { evaluateDecision } from '@/lib/trading/decisions';
-import { evaluateRisk, DEFAULT_RISK_CONFIG } from '@/lib/trading/risk';
+import { useApp } from '@/lib/context/AppContext';
+import { useMarketData } from '@/lib/hooks/useMarketData';
+import { useScan } from '@/lib/hooks/useScan';
+import { useCompositeHistory } from '@/lib/hooks/useCompositeHistory';
+import { getUniverse, getUniverseEntry } from '@/lib/market/universe';
+import { analyzeSeries } from '@/lib/trading/analyze';
 import { runBacktestSimulation } from '@/lib/backtest/engine';
-import { fetchLiveStockData } from '@/lib/market/api';
+import { factorContributions } from '@/lib/trading/scoring';
 import { TradeChart } from '@/components/charts/TradeChart';
+import { Sparkline } from '@/components/charts/Sparkline';
+import { ScanTable } from '@/components/dashboard/ScanTable';
+import { FactorWeightControls } from '@/components/dashboard/FactorWeightControls';
+import { Breadcrumbs } from '@/components/layout/Breadcrumbs';
 import {
   Badge,
   Card,
@@ -35,6 +39,7 @@ import {
   SectionHeading,
   StatCard,
   SymbolSelect,
+  Skeleton,
 } from '@/components/ui';
 import {
   cn,
@@ -49,146 +54,223 @@ import {
 const FACTOR_META: Array<{
   key: 'trend' | 'momentum' | 'volume' | 'volatility' | 'breakout';
   name: string;
-  weight: number;
   icon: React.ComponentType<{ className?: string }>;
 }> = [
-  { key: 'trend', name: 'Trend Strength', weight: 25, icon: TrendingUp },
-  { key: 'momentum', name: 'Momentum', weight: 20, icon: Activity },
-  { key: 'volume', name: 'Volume Confirmation', weight: 20, icon: BarChart3 },
-  { key: 'volatility', name: 'Volatility & Risk', weight: 15, icon: Gauge },
-  { key: 'breakout', name: 'Breakout Quality', weight: 20, icon: Sparkles },
+  { key: 'trend', name: 'Trend Strength', icon: TrendingUp },
+  { key: 'momentum', name: 'Momentum', icon: Activity },
+  { key: 'volume', name: 'Volume Confirmation', icon: BarChart3 },
+  { key: 'volatility', name: 'Volatility & Risk', icon: Gauge },
+  { key: 'breakout', name: 'Breakout Quality', icon: Sparkles },
 ];
 
+const DECISION_ACCENT: Record<Tone, string> = {
+  positive: 'border-positive/30 bg-positive/[0.07]',
+  negative: 'border-negative/30 bg-negative/[0.07]',
+  warning: 'border-warning/30 bg-warning/[0.07]',
+  neutral: 'border-border bg-white/[0.02]',
+  primary: 'border-primary/30 bg-primary/[0.07]',
+  accent: 'border-accent/30 bg-accent/[0.07]',
+};
+
 export default function DashboardPage() {
-  const symbols = getSupportedSymbols();
-  const [selectedSymbol, setSelectedSymbol] = useState(symbols[0]);
-  const [liveData, setLiveData] = useState<{ dataSource: string } | null>(null);
+  const { state, setSymbol, setWeights, resetWeights, toast } = useApp();
+  const symbol = state.selectedSymbol;
+  const weights = state.weights;
 
-  const dataset = useMemo(() => loadStockDataset(selectedSymbol), [selectedSymbol]);
+  const universe = getUniverse();
+  const entry = getUniverseEntry(symbol);
 
-  // Attempt a live quote feed; failure is non-fatal and simply falls back to the
-  // bundled historical dataset.
-  useEffect(() => {
-    let cancelled = false;
-    fetchLiveStockData(selectedSymbol)
-      .then((res) => {
-        if (!cancelled && res?.candles?.length) {
-          setLiveData({ dataSource: 'TwelveData (live feed)' });
-        }
-      })
-      .catch(() => {
-        if (!cancelled) setLiveData(null);
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, [selectedSymbol]);
+  const { dataset, loading, live, cached, fetchedAt, refresh, error } = useMarketData(symbol, '5y');
+  const scan = useScan(false);
 
-  const latestIndex = dataset.candles.length - 1;
-  const latestCandle = dataset.candles[latestIndex];
-  const prevCandle = dataset.candles[Math.max(0, latestIndex - 1)];
-  const dailyChangePct =
-    prevCandle && prevCandle.close > 0
-      ? ((latestCandle.close - prevCandle.close) / prevCandle.close) * 100
-      : 0;
+  const candles = dataset?.candles ?? [];
 
-  const trend = useMemo(() => calculateTrendFactor(dataset.candles, latestIndex), [dataset, latestIndex]);
-  const momentum = useMemo(() => calculateMomentumFactor(dataset.candles, latestIndex), [dataset, latestIndex]);
-  const volume = useMemo(() => calculateVolumeFactor(dataset.candles, latestIndex), [dataset, latestIndex]);
-  const volatility = useMemo(() => calculateVolatilityFactor(dataset.candles, latestIndex), [dataset, latestIndex]);
-  const breakout = useMemo(() => calculateBreakoutFactor(dataset.candles, latestIndex), [dataset, latestIndex]);
+  const snapshot = useMemo(() => {
+    if (candles.length < 50) return null;
+    return analyzeSeries(candles, candles.length - 1, weights, state.riskConfig);
+  }, [candles, weights, state.riskConfig]);
 
-  const backtest = useMemo(
-    () => runBacktestSimulation(dataset.candles, DEFAULT_WEIGHTS, DEFAULT_RISK_CONFIG),
-    [dataset]
-  );
+  const backtest = useMemo(() => {
+    if (candles.length < 220) return null;
+    return runBacktestSimulation(candles, weights, state.riskConfig);
+  }, [candles, weights, state.riskConfig]);
 
-  const factorResults = useMemo(
-    () => ({ trend, momentum, volume, volatility, breakout }),
-    [trend, momentum, volume, volatility, breakout]
-  );
+  const history = useCompositeHistory(candles, weights, 60);
 
-  const compositeScore = useMemo(
-    () =>
-      calculateCompositeScore(
-        {
-          trend: trend.score,
-          momentum: momentum.score,
-          volume: volume.score,
-          volatility: volatility.score,
-          breakout: breakout.score,
-        },
-        DEFAULT_WEIGHTS
-      ),
-    [trend, momentum, volume, volatility, breakout]
-  );
+  const contributions = useMemo(() => {
+    if (!snapshot) return null;
+    return factorContributions(
+      {
+        trend: snapshot.factors.trend.score,
+        momentum: snapshot.factors.momentum.score,
+        volume: snapshot.factors.volume.score,
+        volatility: snapshot.factors.volatility.score,
+        breakout: snapshot.factors.breakout.score,
+      },
+      weights
+    );
+  }, [snapshot, weights]);
 
-  const riskStatus = useMemo(
-    () =>
-      evaluateRisk(
-        DEFAULT_RISK_CONFIG.initialCapital,
-        DEFAULT_RISK_CONFIG.initialCapital,
-        latestCandle.close,
-        latestCandle.close * 0.95,
-        DEFAULT_RISK_CONFIG
-      ),
-    [latestCandle]
-  );
+  const handleSelectSymbol = (next: string) => {
+    setSymbol(next);
+    toast(`Switched to ${next}`, 'info');
+  };
 
-  const decision = useMemo(
-    () => evaluateDecision('FLAT', compositeScore, riskStatus.allowedToTrade),
-    [compositeScore, riskStatus]
-  );
+  const handleRefresh = () => {
+    refresh();
+    scan.refresh();
+    toast('Refreshing market data…', 'info');
+  };
 
-  const compositeTone: Tone = scoreTone(compositeScore);
+  if (!snapshot) {
+    return (
+      <div className="mx-auto max-w-7xl space-y-6 px-4 py-8 sm:px-6 lg:px-8">
+        <Skeleton className="h-28 w-full" />
+        <div className="grid grid-cols-1 gap-5 lg:grid-cols-12">
+          <Skeleton className="h-72 lg:col-span-4" />
+          <Skeleton className="h-72 lg:col-span-8" />
+        </div>
+        <Skeleton className="h-96 w-full" />
+      </div>
+    );
+  }
 
+  const compositeTone: Tone = scoreTone(snapshot.compositeScore);
   const decisionTone: Tone =
-    decision.decision === 'BUY'
+    snapshot.decision.decision === 'BUY'
       ? 'positive'
-      : decision.decision === 'SELL'
+      : snapshot.decision.decision === 'SELL'
       ? 'negative'
-      : decision.decision === 'HOLD'
+      : snapshot.decision.decision === 'HOLD'
       ? 'primary'
       : 'warning';
 
-  const decisionAccent: Record<Tone, string> = {
-    positive: 'border-positive/30 bg-positive/[0.07]',
-    negative: 'border-negative/30 bg-negative/[0.07]',
-    warning: 'border-warning/30 bg-warning/[0.07]',
-    neutral: 'border-border bg-white/[0.02]',
-    primary: 'border-primary/30 bg-primary/[0.07]',
-    accent: 'border-accent/30 bg-accent/[0.07]',
-  };
+  const historyValues = history.map((h) => h.score);
+  const scoreDelta =
+    historyValues.length >= 2
+      ? historyValues[historyValues.length - 1] - historyValues[0]
+      : 0;
 
   return (
     <div className="mx-auto max-w-7xl space-y-7 px-4 py-8 sm:px-6 lg:px-8">
+      <Breadcrumbs items={[{ label: 'Dashboard' }]} />
+
       {/* Header */}
       <PageHeader
         eyebrow="Decision console"
         title={
           <span className="flex flex-wrap items-center gap-3">
-            {dataset.name}
+            {dataset?.name ?? symbol}
             <Badge tone="primary" className="text-[11px]">
-              {dataset.exchange}: {dataset.symbol}
+              NSE: {symbol}
             </Badge>
+            {live ? (
+              <Badge tone="positive" dot>
+                Live data
+              </Badge>
+            ) : (
+              <Badge tone="warning" dot>
+                Simulated fallback
+              </Badge>
+            )}
           </span>
         }
-        description={`Snapshot as of ${latestCandle.date}. All scores are computed deterministically from daily OHLCV candles.`}
-        actions={<SymbolSelect symbols={symbols} value={selectedSymbol} onChange={setSelectedSymbol} />}
+        description={`Snapshot as of ${snapshot.latestDate} · ${candles.length} sessions loaded${entry ? ` · ${entry.sector}` : ''}. All scores are computed deterministically from daily OHLCV candles.`}
+        actions={
+          <div className="flex items-center gap-2">
+            <SymbolSelect
+              symbols={universe.map((u) => u.symbol)}
+              value={symbol}
+              onChange={handleSelectSymbol}
+            />
+            <button
+              type="button"
+              onClick={handleRefresh}
+              className="btn-secondary px-3 py-2"
+              aria-label="Refresh market data"
+            >
+              <RefreshCw className={cn('h-4 w-4', loading && 'animate-spin')} />
+            </button>
+          </div>
+        }
       />
+
+      {error && (
+        <div className="flex items-center gap-2 rounded-xl border border-warning/25 bg-warning/10 px-4 py-3 text-xs text-warning">
+          <AlertTriangle className="h-4 w-4 shrink-0" />
+          Live data unavailable ({error}). Showing the deterministic simulated dataset instead —
+          numbers are illustrative, not real market data.
+        </div>
+      )}
+
+      {/* Data provenance strip */}
+      <div className="flex flex-wrap items-center gap-x-6 gap-y-2 rounded-xl border border-border bg-surface/60 px-4 py-3 text-[11px] text-muted">
+        <span className="flex items-center gap-1.5">
+          {live ? (
+            <Wifi className="h-3.5 w-3.5 text-positive" />
+          ) : (
+            <WifiOff className="h-3.5 w-3.5 text-warning" />
+          )}
+          <span className="font-medium text-slate-300">{dataset?.dataSource}</span>
+        </span>
+        {cached && <span>· served from cache</span>}
+        <span>· {dataset?.adjustmentMethodology}</span>
+        {fetchedAt && <span>· fetched {new Date(fetchedAt).toLocaleTimeString()}</span>}
+      </div>
 
       {/* Top overview row */}
       <div className="stagger grid grid-cols-1 gap-5 lg:grid-cols-12">
-        {/* Composite score ring */}
+        {/* Composite score */}
         <Card className="lg:col-span-4">
           <div className="flex items-center justify-between">
             <span className="section-title">Composite Score</span>
             <Badge tone={compositeTone} dot>
-              {compositeScore >= 70 ? 'Buy zone' : compositeScore >= 45 ? 'Neutral zone' : 'Exit zone'}
+              {snapshot.compositeScore >= 70
+                ? 'Buy zone'
+                : snapshot.compositeScore >= 45
+                ? 'Neutral zone'
+                : 'Exit zone'}
             </Badge>
           </div>
+
           <div className="mt-5 flex flex-col items-center">
-            <ScoreRing value={compositeScore} tone={compositeTone} label="of 100" size={148} />
+            <ScoreRing
+              value={snapshot.compositeScore}
+              tone={compositeTone}
+              label="of 100"
+              size={148}
+            />
+
+            {/* Score history sparkline */}
+            {historyValues.length > 1 && (
+              <div className="mt-5 w-full rounded-xl border border-border bg-surface px-3.5 py-3">
+                <div className="flex items-center justify-between">
+                  <span className="text-[10px] font-semibold uppercase tracking-wider text-muted">
+                    60-session score trend
+                  </span>
+                  <span
+                    className={cn(
+                      'data-value text-[11px] font-semibold',
+                      scoreDelta >= 0 ? 'text-positive' : 'text-negative'
+                    )}
+                  >
+                    {scoreDelta >= 0 ? '+' : ''}
+                    {scoreDelta.toFixed(1)}
+                  </span>
+                </div>
+                <div className="mt-2">
+                  <Sparkline
+                    values={historyValues}
+                    width={220}
+                    height={40}
+                    tone={scoreDelta >= 0 ? 'positive' : 'negative'}
+                    className="w-full"
+                    ariaLabel="Composite score over the last 60 sessions"
+                  />
+                </div>
+              </div>
+            )}
+
             <div className="mt-5 w-full space-y-3">
               <div className="flex items-center justify-between text-xs">
                 <span className="text-muted">BUY threshold</span>
@@ -208,7 +290,7 @@ export default function DashboardPage() {
           <div
             className={cn(
               'relative overflow-hidden rounded-2xl border p-5 shadow-card sm:p-6',
-              decisionAccent[decisionTone]
+              DECISION_ACCENT[decisionTone]
             )}
           >
             <div className="flex items-center justify-between">
@@ -222,29 +304,31 @@ export default function DashboardPage() {
                   toneText[decisionTone]
                 )}
               >
-                {decision.decision}
+                {snapshot.decision.decision}
               </div>
               <div className="mt-3 flex flex-wrap items-center gap-2 text-xs text-muted">
                 <span className="rounded-md border border-border bg-background/60 px-2 py-1">
-                  Portfolio state:{' '}
-                  <span className="font-semibold text-white">{decision.state}</span>
+                  State: <span className="font-semibold text-white">{snapshot.decision.state}</span>
                 </span>
                 <span className="rounded-md border border-border bg-background/60 px-2 py-1">
-                  Score: <span className="data-value font-semibold text-white">{compositeScore}</span>
+                  Score:{' '}
+                  <span className="data-value font-semibold text-white">
+                    {snapshot.compositeScore}
+                  </span>
                 </span>
               </div>
             </div>
             <p className="mt-4 border-t border-border/70 pt-4 text-xs leading-relaxed text-slate-300">
-              {decision.explanation}
+              {snapshot.decision.explanation}
             </p>
           </div>
 
-          {/* Risk status */}
+          {/* Risk status + price snapshot */}
           <div className="flex flex-col gap-5">
             <Card className="flex-1">
               <div className="flex items-center justify-between">
                 <span className="section-title">Risk Gate</span>
-                {riskStatus.allowedToTrade ? (
+                {snapshot.riskStatus.allowedToTrade ? (
                   <Badge tone="positive" dot>
                     Passed
                   </Badge>
@@ -258,12 +342,12 @@ export default function DashboardPage() {
                 <div
                   className={cn(
                     'flex h-10 w-10 items-center justify-center rounded-xl border',
-                    riskStatus.allowedToTrade
+                    snapshot.riskStatus.allowedToTrade
                       ? 'border-positive/25 bg-positive/10 text-positive'
                       : 'border-negative/25 bg-negative/10 text-negative'
                   )}
                 >
-                  {riskStatus.allowedToTrade ? (
+                  {snapshot.riskStatus.allowedToTrade ? (
                     <ShieldCheck className="h-5 w-5" />
                   ) : (
                     <AlertTriangle className="h-5 w-5" />
@@ -271,133 +355,186 @@ export default function DashboardPage() {
                 </div>
                 <div>
                   <div className="text-sm font-bold text-white">
-                    {riskStatus.allowedToTrade ? 'Risk checks passed' : 'Risk limit active'}
+                    {snapshot.riskStatus.allowedToTrade
+                      ? 'Risk checks passed'
+                      : 'Risk limit active'}
                   </div>
-                  <p className="mt-0.5 text-xs text-muted">{riskStatus.reason}</p>
+                  <p className="mt-0.5 text-xs text-muted">{snapshot.riskStatus.reason}</p>
                 </div>
               </div>
+              {snapshot.riskStatus.allowedToTrade && (
+                <div className="mt-4 grid grid-cols-3 gap-px overflow-hidden rounded-xl border border-border bg-border text-center">
+                  <div className="bg-surface px-2 py-2.5">
+                    <span className="block text-[10px] uppercase tracking-wider text-muted">
+                      Shares
+                    </span>
+                    <span className="data-value mt-0.5 block text-sm font-bold text-white">
+                      {snapshot.riskStatus.positionSize}
+                    </span>
+                  </div>
+                  <div className="bg-surface px-2 py-2.5">
+                    <span className="block text-[10px] uppercase tracking-wider text-muted">
+                      Stop
+                    </span>
+                    <span className="data-value mt-0.5 block text-sm font-bold text-negative">
+                      {formatINR(snapshot.strategyPlan.stopLoss, 2)}
+                    </span>
+                  </div>
+                  <div className="bg-surface px-2 py-2.5">
+                    <span className="block text-[10px] uppercase tracking-wider text-muted">
+                      Target
+                    </span>
+                    <span className="data-value mt-0.5 block text-sm font-bold text-positive">
+                      {formatINR(snapshot.strategyPlan.takeProfit, 2)}
+                    </span>
+                  </div>
+                </div>
+              )}
             </Card>
 
-            {/* Price snapshot */}
             <Card>
               <div className="flex items-center justify-between">
                 <span className="section-title">Latest Close</span>
-                <Badge tone={pnlTone(dailyChangePct)}>
-                  {dailyChangePct >= 0 ? (
+                <Badge tone={pnlTone(snapshot.dailyChangePct)}>
+                  {snapshot.dailyChangePct >= 0 ? (
                     <ArrowUpRight className="h-3 w-3" />
                   ) : (
                     <ArrowDownRight className="h-3 w-3" />
                   )}
-                  {formatPct(dailyChangePct)}
+                  {formatPct(snapshot.dailyChangePct)}
                 </Badge>
               </div>
               <div className="mt-2.5 flex items-baseline justify-between gap-3">
                 <span className="data-value text-2xl font-extrabold text-white">
-                  {formatINR(latestCandle.close, 2)}
+                  {formatINR(snapshot.latestClose, 2)}
                 </span>
                 <span className="text-[11px] text-muted">
-                  Vol {latestCandle.volume.toLocaleString('en-IN')}
+                  ATR {snapshot.strategyPlan.atr}
                 </span>
               </div>
-              {liveData && (
-                <p className="mt-2 flex items-center gap-1.5 text-[11px] text-positive">
-                  <span className="h-1.5 w-1.5 animate-pulse-soft rounded-full bg-positive" />
-                  {liveData.dataSource}
-                </p>
-              )}
             </Card>
           </div>
         </div>
       </div>
 
       {/* Chart */}
-      <TradeChart candles={dataset.candles} trades={backtest.trades} />
+      <TradeChart candles={candles} trades={backtest?.trades ?? []} />
 
       {/* Five factor breakdown */}
       <section className="space-y-4">
         <SectionHeading
           eyebrow="Normalized 0–100 scoring"
           title="Five Factor Breakdown"
-          description="Each factor is scored independently before being combined using the default weights."
+          description="Each factor is scored independently, then combined using your configured weights."
           icon={<Layers className="h-5 w-5 text-primary-light" />}
         />
-        <div className="stagger grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-5">
-          {FACTOR_META.map((factor) => {
-            const result = factorResults[factor.key];
-            const tone = scoreTone(result.score);
-            const Icon = factor.icon;
-            return (
-              <div
-                key={factor.key}
-                className="card group flex flex-col justify-between p-4 transition-all duration-200 hover:-translate-y-0.5 hover:border-border-strong"
-              >
-                <div>
-                  <div className="flex items-start justify-between gap-2">
-                    <div className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-border bg-surface text-primary-light">
-                      <Icon className="h-4 w-4" />
+        <div className="grid grid-cols-1 gap-5 lg:grid-cols-4">
+          <div className="stagger grid grid-cols-1 gap-4 sm:grid-cols-2 lg:col-span-3 lg:grid-cols-2 xl:grid-cols-5">
+            {FACTOR_META.map((factor) => {
+              const result = snapshot.factors[factor.key];
+              const tone = scoreTone(result.score);
+              const Icon = factor.icon;
+              return (
+                <div
+                  key={factor.key}
+                  className="card group flex flex-col justify-between p-4 transition-all duration-200 hover:-translate-y-0.5 hover:border-border-strong"
+                >
+                  <div>
+                    <div className="flex items-start justify-between gap-2">
+                      <div className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-border bg-surface text-primary-light">
+                        <Icon className="h-4 w-4" />
+                      </div>
+                      {contributions && (
+                        <span
+                          className="rounded-md bg-background px-1.5 py-0.5 text-[10px] font-semibold text-muted"
+                          title="Contribution to composite score"
+                        >
+                          +{contributions[factor.key].toFixed(1)} pts
+                        </span>
+                      )}
                     </div>
-                    <span className="rounded-md bg-background px-1.5 py-0.5 text-[10px] font-semibold text-muted">
-                      {factor.weight}%
-                    </span>
+                    <h3 className="mt-3 text-xs font-semibold uppercase tracking-wide text-muted">
+                      {factor.name}
+                    </h3>
+                    <div className={cn('data-value mt-1.5 text-3xl font-extrabold', toneText[tone])}>
+                      {result.score}
+                    </div>
                   </div>
-                  <h3 className="mt-3 text-xs font-semibold uppercase tracking-wide text-muted">
-                    {factor.name}
-                  </h3>
-                  <div className={cn('data-value mt-1.5 text-3xl font-extrabold', toneText[tone])}>
-                    {result.score}
+                  <div className="mt-4 space-y-2">
+                    <ProgressBar value={result.score} tone={tone} />
+                    <p className="line-clamp-3 text-[11px] leading-relaxed text-muted">
+                      {result.details}
+                    </p>
                   </div>
                 </div>
-                <div className="mt-4 space-y-2">
-                  <ProgressBar value={result.score} tone={tone} />
-                  <p className="line-clamp-3 text-[11px] leading-relaxed text-muted">
-                    {result.details}
-                  </p>
-                </div>
-              </div>
-            );
-          })}
+              );
+            })}
+          </div>
+
+          {/* Weight controls */}
+          <FactorWeightControls
+            weights={weights}
+            onChange={setWeights}
+            onReset={resetWeights}
+            className="lg:col-span-1"
+          />
         </div>
       </section>
 
       {/* Backtest snapshot */}
-      <section className="space-y-4">
-        <SectionHeading
-          eyebrow="Historical simulation"
-          title="Backtest Snapshot"
-          description={`Event-driven simulation over ${dataset.candles.length} sessions with realistic NSE costs.`}
-          icon={<BarChart3 className="h-5 w-5 text-primary-light" />}
-        />
-        <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
-          <StatCard
-            label="Net Return"
-            value={formatPct(backtest.netReturnPct)}
-            tone={pnlTone(backtest.netReturnPct)}
-            sub={`Final capital ${formatINR(backtest.finalCapital)}`}
-            icon={<TrendingUp className="h-5 w-5" />}
+      {backtest && (
+        <section className="space-y-4">
+          <SectionHeading
+            eyebrow="Historical simulation"
+            title="Backtest Snapshot"
+            description={`Event-driven simulation over ${candles.length} sessions with realistic NSE costs.`}
+            icon={<BarChart3 className="h-5 w-5 text-primary-light" />}
           />
-          <StatCard
-            label="Win Rate"
-            value={`${backtest.winRate}%`}
-            sub={`${backtest.totalTrades} trades executed`}
-            tone="primary"
-            icon={<Activity className="h-5 w-5" />}
-          />
-          <StatCard
-            label="Max Drawdown"
-            value={`${backtest.maxDrawdownPct}%`}
-            tone="negative"
-            sub="Circuit breaker at 10%"
-            icon={<AlertTriangle className="h-5 w-5" />}
-          />
-          <StatCard
-            label="Profit Factor"
-            value={backtest.profitFactor}
-            tone="positive"
-            sub={`Sharpe ${backtest.sharpeRatio}`}
-            icon={<Gauge className="h-5 w-5" />}
-          />
-        </div>
-      </section>
+          <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
+            <StatCard
+              label="Net Return"
+              value={formatPct(backtest.netReturnPct)}
+              tone={pnlTone(backtest.netReturnPct)}
+              sub={`vs benchmark ${formatPct(backtest.benchmarkReturnPct)}`}
+              icon={<TrendingUp className="h-5 w-5" />}
+            />
+            <StatCard
+              label="Win Rate"
+              value={`${backtest.winRate}%`}
+              sub={`${backtest.totalTrades} trades executed`}
+              tone="primary"
+              icon={<Activity className="h-5 w-5" />}
+            />
+            <StatCard
+              label="Max Drawdown"
+              value={`${backtest.maxDrawdownPct}%`}
+              tone="negative"
+              sub="Circuit breaker at 10%"
+              icon={<AlertTriangle className="h-5 w-5" />}
+            />
+            <StatCard
+              label="Sharpe Ratio"
+              value={backtest.sharpeRatio}
+              tone={backtest.sharpeRatio >= 1 ? 'positive' : 'warning'}
+              sub={`Sortino ${backtest.sortinoRatio}`}
+              icon={<Gauge className="h-5 w-5" />}
+            />
+          </div>
+        </section>
+      )}
+
+      {/* Universe scan */}
+      <ScanTable
+        rows={scan.rows}
+        loading={scan.loading}
+        error={scan.error}
+        selectedSymbol={symbol}
+        onSelect={handleSelectSymbol}
+        onRefresh={scan.refresh}
+        scannedAt={scan.scannedAt}
+        liveCount={scan.liveCount}
+        total={scan.total}
+      />
     </div>
   );
 }

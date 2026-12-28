@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useMemo, useState } from 'react';
+import React, { useMemo } from 'react';
 import {
   Activity,
   BarChart3,
@@ -8,13 +8,17 @@ import {
   Layers,
   Sparkles,
   TrendingUp,
+  Wifi,
+  WifiOff,
+  RefreshCw,
 } from 'lucide-react';
-import { getSupportedSymbols, loadStockDataset } from '@/lib/market/loader';
-import { calculateTrendFactor } from '@/lib/factors/trend';
-import { calculateMomentumFactor } from '@/lib/factors/momentum';
-import { calculateVolumeFactor } from '@/lib/factors/volume';
-import { calculateVolatilityFactor } from '@/lib/factors/volatility';
-import { calculateBreakoutFactor } from '@/lib/factors/breakout';
+import { useApp } from '@/lib/context/AppContext';
+import { useMarketData } from '@/lib/hooks/useMarketData';
+import { getUniverse } from '@/lib/market/universe';
+import { analyzeSeries } from '@/lib/trading/analyze';
+import { factorContributions, weightPercentages } from '@/lib/trading/scoring';
+import { FactorWeightControls } from '@/components/dashboard/FactorWeightControls';
+import { Breadcrumbs } from '@/components/layout/Breadcrumbs';
 import {
   Badge,
   Card,
@@ -23,14 +27,14 @@ import {
   ProgressBar,
   ScoreRing,
   SymbolSelect,
+  Skeleton,
 } from '@/components/ui';
 import { cn, formatPct, scoreTone, toneText } from '@/lib/utils';
 
 interface FactorViewModel {
-  key: string;
+  key: 'trend' | 'momentum' | 'volume' | 'volatility' | 'breakout';
   name: string;
   shortName: string;
-  weight: number;
   indicators: string;
   description: string;
   icon: React.ComponentType<{ className?: string }>;
@@ -38,70 +42,98 @@ interface FactorViewModel {
 }
 
 export default function FactorsPage() {
-  const symbols = getSupportedSymbols();
-  const [selectedSymbol, setSelectedSymbol] = useState(symbols[0]);
-  const dataset = useMemo(() => loadStockDataset(selectedSymbol), [selectedSymbol]);
-  const latestIndex = dataset.candles.length - 1;
-  const latestCandle = dataset.candles[latestIndex];
+  const { state, setSymbol, setWeights, resetWeights, toast } = useApp();
+  const symbol = state.selectedSymbol;
+  const weights = state.weights;
+  const universe = getUniverse();
 
-  const trend = useMemo(() => calculateTrendFactor(dataset.candles, latestIndex), [dataset, latestIndex]);
-  const momentum = useMemo(() => calculateMomentumFactor(dataset.candles, latestIndex), [dataset, latestIndex]);
-  const volume = useMemo(() => calculateVolumeFactor(dataset.candles, latestIndex), [dataset, latestIndex]);
-  const volatility = useMemo(() => calculateVolatilityFactor(dataset.candles, latestIndex), [dataset, latestIndex]);
-  const breakout = useMemo(() => calculateBreakoutFactor(dataset.candles, latestIndex), [dataset, latestIndex]);
+  const { dataset, loading, live, refresh } = useMarketData(symbol, '5y');
+  const candles = dataset?.candles ?? [];
 
-  const factors: FactorViewModel[] = [
-    {
-      key: 'trend',
-      name: 'Factor 1 · Trend Strength',
-      shortName: 'Trend',
-      weight: 25,
-      indicators: 'EMA 20 · EMA 50 · SMA 200',
-      description: 'Measures the degree of bullish moving-average alignment and price structure.',
-      icon: TrendingUp,
-      result: trend,
-    },
-    {
-      key: 'momentum',
-      name: 'Factor 2 · Momentum',
-      shortName: 'Momentum',
-      weight: 20,
-      indicators: 'RSI 14 · MACD (12, 26, 9)',
-      description: 'Combines RSI positioning with MACD histogram direction for momentum confirmation.',
-      icon: Activity,
-      result: momentum,
-    },
-    {
-      key: 'volume',
-      name: 'Factor 3 · Volume Confirmation',
-      shortName: 'Volume',
-      weight: 20,
-      indicators: '20-session Avg Volume · RVOL',
-      description: 'Confirms participation by comparing current volume against its 20-session baseline.',
-      icon: BarChart3,
-      result: volume,
-    },
-    {
-      key: 'volatility',
-      name: 'Factor 4 · Volatility & Risk',
-      shortName: 'Volatility',
-      weight: 15,
-      indicators: 'ATR 14 · ATR %',
-      description: 'Assesses whether volatility is in a constructive regime for risk-adjusted entries.',
-      icon: Gauge,
-      result: volatility,
-    },
-    {
-      key: 'breakout',
-      name: 'Factor 5 · Breakout Quality',
-      shortName: 'Breakout',
-      weight: 20,
-      indicators: '20-Session Resistance · Closing Strength',
-      description: 'Experimental factor scoring breakout distance above resistance and candle close strength.',
-      icon: Sparkles,
-      result: breakout,
-    },
-  ];
+  const snapshot = useMemo(() => {
+    if (candles.length < 50) return null;
+    return analyzeSeries(candles, candles.length - 1, weights, state.riskConfig);
+  }, [candles, weights, state.riskConfig]);
+
+  const factors: FactorViewModel[] = useMemo(() => {
+    if (!snapshot) return [];
+    return [
+      {
+        key: 'trend',
+        name: 'Factor 1 · Trend Strength',
+        shortName: 'Trend',
+        indicators: 'EMA 20 · EMA 50 · SMA 200',
+        description: 'Measures bullish moving-average alignment and price structure.',
+        icon: TrendingUp,
+        result: snapshot.factors.trend,
+      },
+      {
+        key: 'momentum',
+        name: 'Factor 2 · Momentum',
+        shortName: 'Momentum',
+        indicators: 'RSI 14 · MACD (12, 26, 9)',
+        description: 'Combines RSI positioning with MACD histogram direction.',
+        icon: Activity,
+        result: snapshot.factors.momentum,
+      },
+      {
+        key: 'volume',
+        name: 'Factor 3 · Volume Confirmation',
+        shortName: 'Volume',
+        indicators: '20-session Avg Volume · RVOL',
+        description: 'Confirms participation against the 20-session volume baseline.',
+        icon: BarChart3,
+        result: snapshot.factors.volume,
+      },
+      {
+        key: 'volatility',
+        name: 'Factor 4 · Volatility & Risk',
+        shortName: 'Volatility',
+        indicators: 'ATR 14 · ATR %',
+        description: 'Assesses whether volatility is in a constructive regime for entries.',
+        icon: Gauge,
+        result: snapshot.factors.volatility,
+      },
+      {
+        key: 'breakout',
+        name: 'Factor 5 · Breakout Quality',
+        shortName: 'Breakout',
+        indicators: '20-Session Resistance · Closing Strength',
+        description: 'Experimental factor scoring breakout distance and candle closing strength.',
+        icon: Sparkles,
+        result: snapshot.factors.breakout,
+      },
+    ];
+  }, [snapshot]);
+
+  const contributions = useMemo(() => {
+    if (!snapshot) return null;
+    return factorContributions(
+      {
+        trend: snapshot.factors.trend.score,
+        momentum: snapshot.factors.momentum.score,
+        volume: snapshot.factors.volume.score,
+        volatility: snapshot.factors.volatility.score,
+        breakout: snapshot.factors.breakout.score,
+      },
+      weights
+    );
+  }, [snapshot, weights]);
+
+  const pct = useMemo(() => weightPercentages(weights), [weights]);
+
+  if (!snapshot) {
+    return (
+      <div className="mx-auto max-w-7xl space-y-6 px-4 py-8 sm:px-6 lg:px-8">
+        <Skeleton className="h-28 w-full" />
+        <div className="grid gap-5 lg:grid-cols-3">
+          <Skeleton className="h-64 lg:col-span-2" />
+          <Skeleton className="h-64" />
+        </div>
+        <Skeleton className="h-48 w-full" />
+      </div>
+    );
+  }
 
   const weakest = factors.reduce((a, b) => (a.result.score <= b.result.score ? a : b));
   const strongest = factors.reduce((a, b) => (a.result.score >= b.result.score ? a : b));
@@ -109,37 +141,75 @@ export default function FactorsPage() {
     factors.reduce((sum, f) => sum + f.result.score, 0) / factors.length
   );
 
-  const prevCandle = dataset.candles[Math.max(0, latestIndex - 1)];
-  const dailyChangePct =
-    prevCandle && prevCandle.close > 0
-      ? ((latestCandle.close - prevCandle.close) / prevCandle.close) * 100
-      : 0;
-
   return (
     <div className="mx-auto max-w-7xl space-y-7 px-4 py-8 sm:px-6 lg:px-8">
+      <Breadcrumbs items={[{ label: 'Factors' }]} />
+
       <PageHeader
         eyebrow="Factor engine"
         title="Factor Analysis & Indicator Deep Dive"
-        description={`Examine normalized 0–100 scores and the underlying indicator metrics for ${selectedSymbol}. Every score is derived from transparent, deterministic formulas.`}
-        actions={<SymbolSelect symbols={symbols} value={selectedSymbol} onChange={setSelectedSymbol} />}
+        description={`Normalized 0–100 scores and underlying indicator metrics for ${symbol}. Every score is derived from transparent, deterministic formulas on daily OHLCV candles.`}
+        actions={
+          <div className="flex items-center gap-2">
+            <SymbolSelect
+              symbols={universe.map((u) => u.symbol)}
+              value={symbol}
+              onChange={(s) => {
+                setSymbol(s);
+                toast(`Switched to ${s}`, 'info');
+              }}
+            />
+            <button
+              type="button"
+              onClick={() => {
+                refresh();
+                toast('Refreshing data…', 'info');
+              }}
+              className="btn-secondary px-3 py-2"
+              aria-label="Refresh market data"
+            >
+              <RefreshCw className={cn('h-4 w-4', loading && 'animate-spin')} />
+            </button>
+          </div>
+        }
       />
 
-      {/* Overview strip */}
+      {/* Data provenance */}
+      <div className="flex flex-wrap items-center gap-x-5 gap-y-1.5 rounded-xl border border-border bg-surface/60 px-4 py-2.5 text-[11px] text-muted">
+        <span className="flex items-center gap-1.5">
+          {live ? (
+            <Wifi className="h-3.5 w-3.5 text-positive" />
+          ) : (
+            <WifiOff className="h-3.5 w-3.5 text-warning" />
+          )}
+          <span className="font-medium text-slate-300">{dataset?.dataSource}</span>
+        </span>
+        <span>· {candles.length} sessions</span>
+        <span>· as of {snapshot.latestDate}</span>
+        <span>· close {snapshot.latestClose}</span>
+      </div>
+
+      {/* Overview */}
       <div className="stagger grid grid-cols-1 gap-5 lg:grid-cols-3">
         <Card className="lg:col-span-2">
           <div className="flex flex-col gap-6 sm:flex-row sm:items-center">
             <div className="flex flex-col items-center">
-              <ScoreRing value={averageScore} tone={scoreTone(averageScore)} label="avg score" size={132} />
+              <ScoreRing
+                value={averageScore}
+                tone={scoreTone(averageScore)}
+                label="avg score"
+                size={132}
+              />
             </div>
             <div className="flex-1 space-y-3">
               <div className="flex flex-wrap items-center gap-2">
                 <Badge tone="primary" dot>
-                  {selectedSymbol}
+                  {symbol}
                 </Badge>
-                <Badge tone={dailyChangePct >= 0 ? 'positive' : 'negative'}>
-                  {formatPct(dailyChangePct)} today
+                <Badge tone={snapshot.dailyChangePct >= 0 ? 'positive' : 'negative'}>
+                  {formatPct(snapshot.dailyChangePct)} today
                 </Badge>
-                <span className="text-xs text-muted">As of {latestCandle.date}</span>
+                <span className="text-xs text-muted">As of {snapshot.latestDate}</span>
               </div>
               <div className="grid grid-cols-1 gap-2.5 text-sm sm:grid-cols-2">
                 <div className="rounded-xl border border-border bg-surface px-3.5 py-2.5">
@@ -147,7 +217,7 @@ export default function FactorsPage() {
                     Strongest factor
                   </span>
                   <span className="mt-0.5 flex items-center gap-2 font-semibold text-white">
-                    <strong className="text-white">{strongest.shortName}</strong>
+                    {strongest.shortName}
                     <span className={cn('data-value', toneText[scoreTone(strongest.result.score)])}>
                       {strongest.result.score}
                     </span>
@@ -158,7 +228,7 @@ export default function FactorsPage() {
                     Weakest factor
                   </span>
                   <span className="mt-0.5 flex items-center gap-2 font-semibold text-white">
-                    <strong className="text-white">{weakest.shortName}</strong>
+                    {weakest.shortName}
                     <span className={cn('data-value', toneText[scoreTone(weakest.result.score)])}>
                       {weakest.result.score}
                     </span>
@@ -169,7 +239,6 @@ export default function FactorsPage() {
           </div>
         </Card>
 
-        {/* Score distribution */}
         <Card>
           <div className="flex items-center justify-between">
             <span className="section-title">Score Distribution</span>
@@ -182,8 +251,15 @@ export default function FactorsPage() {
                 <div key={f.key}>
                   <div className="mb-1.5 flex items-center justify-between text-xs">
                     <span className="font-medium text-slate-300">{f.shortName}</span>
-                    <span className={cn('data-value font-bold', toneText[tone])}>
-                      {f.result.score}
+                    <span className="flex items-center gap-2">
+                      {contributions && (
+                        <span className="data-value text-[10px] text-muted">
+                          {contributions[f.key].toFixed(1)} pts
+                        </span>
+                      )}
+                      <span className={cn('data-value font-bold', toneText[tone])}>
+                        {f.result.score}
+                      </span>
                     </span>
                   </div>
                   <ProgressBar value={f.result.score} tone={tone} />
@@ -194,6 +270,9 @@ export default function FactorsPage() {
         </Card>
       </div>
 
+      {/* Weight controls */}
+      <FactorWeightControls weights={weights} onChange={setWeights} onReset={resetWeights} />
+
       {/* Detailed factor cards */}
       <div className="space-y-5">
         {factors.map((factor) => {
@@ -202,18 +281,19 @@ export default function FactorsPage() {
           return (
             <Card key={factor.key} className="overflow-hidden p-0">
               <div className="grid grid-cols-1 lg:grid-cols-12">
-                {/* Left: score + identity */}
                 <div className="flex flex-col justify-between gap-5 border-b border-border p-6 lg:col-span-4 lg:border-b-0 lg:border-r">
                   <div>
                     <div className="flex items-center justify-between gap-2">
                       <div className="inline-flex h-10 w-10 items-center justify-center rounded-xl border border-border bg-surface text-primary-light">
                         <Icon className="h-5 w-5" />
                       </div>
-                      <Badge tone="primary">Weight {factor.weight}%</Badge>
+                      <Badge tone="primary">Weight {pct[factor.key]}%</Badge>
                     </div>
                     <h3 className="mt-4 text-lg font-bold text-white">{factor.name}</h3>
                     <p className="mt-1 text-xs font-medium text-muted">{factor.indicators}</p>
-                    <p className="mt-3 text-sm leading-relaxed text-slate-400">{factor.description}</p>
+                    <p className="mt-3 text-sm leading-relaxed text-slate-400">
+                      {factor.description}
+                    </p>
                   </div>
 
                   <div>
@@ -222,12 +302,16 @@ export default function FactorsPage() {
                         {factor.result.score}
                       </span>
                       <span className="text-xs text-muted">/ 100</span>
+                      {contributions && (
+                        <span className="ml-auto text-[11px] text-muted">
+                          contributes {contributions[factor.key].toFixed(1)} pts
+                        </span>
+                      )}
                     </div>
                     <ProgressBar value={factor.result.score} tone={tone} className="mt-3" />
                   </div>
                 </div>
 
-                {/* Right: details + metrics */}
                 <div className="flex flex-col justify-between gap-5 p-6 lg:col-span-8">
                   <div>
                     <span className="section-title">Engine Explanation</span>
