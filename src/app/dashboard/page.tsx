@@ -29,7 +29,9 @@ import { TradeChart } from '@/components/charts/TradeChart';
 import { Sparkline } from '@/components/charts/Sparkline';
 import { ScanTable } from '@/components/dashboard/ScanTable';
 import { FactorWeightControls } from '@/components/dashboard/FactorWeightControls';
+import { Watchlist } from '@/components/dashboard/Watchlist';
 import { Breadcrumbs } from '@/components/layout/Breadcrumbs';
+import { SymbolSearch } from '@/components/ui/SymbolSearch';
 import {
   Badge,
   Card,
@@ -38,8 +40,8 @@ import {
   ScoreRing,
   SectionHeading,
   StatCard,
-  SymbolSelect,
   Skeleton,
+  SymbolErrorState,
 } from '@/components/ui';
 import {
   cn,
@@ -77,7 +79,6 @@ export default function DashboardPage() {
   const symbol = state.selectedSymbol;
   const weights = state.weights;
 
-  const universe = getUniverse();
   const entry = getUniverseEntry(symbol);
 
   const { dataset, loading, live, cached, fetchedAt, refresh, error } = useMarketData(symbol, '5y');
@@ -121,6 +122,30 @@ export default function DashboardPage() {
     scan.refresh();
     toast('Refreshing market data…', 'info');
   };
+
+  if (error && !dataset) {
+    return (
+      <div className="mx-auto max-w-7xl space-y-6 px-4 py-8 sm:px-6 lg:px-8">
+        <Breadcrumbs items={[{ label: 'Dashboard' }]} />
+        <PageHeader
+          eyebrow="Decision console"
+          title={symbol}
+          description="Could not resolve this symbol."
+          actions={
+            <SymbolSearch
+              value={symbol}
+              onSelect={(s) => {
+                setSymbol(s);
+                toast(`Switched to ${s}`, 'info');
+              }}
+              compact
+            />
+          }
+        />
+        <SymbolErrorState symbol={symbol} message={error} onRetry={refresh} />
+      </div>
+    );
+  }
 
   if (!snapshot) {
     return (
@@ -177,11 +202,12 @@ export default function DashboardPage() {
         }
         description={`Snapshot as of ${snapshot.latestDate} · ${candles.length} sessions loaded${entry ? ` · ${entry.sector}` : ''}. All scores are computed deterministically from daily OHLCV candles.`}
         actions={
-          <div className="flex items-center gap-2">
-            <SymbolSelect
-              symbols={universe.map((u) => u.symbol)}
+          <div className="flex flex-wrap items-center gap-2">
+            <SymbolSearch
               value={symbol}
-              onChange={handleSelectSymbol}
+              selectedName={dataset?.name}
+              onSelect={handleSelectSymbol}
+              compact
             />
             <button
               type="button"
@@ -194,6 +220,8 @@ export default function DashboardPage() {
           </div>
         }
       />
+
+      <Watchlist />
 
       {error && (
         <div className="flex items-center gap-2 rounded-xl border border-warning/25 bg-warning/10 px-4 py-3 text-xs text-warning">

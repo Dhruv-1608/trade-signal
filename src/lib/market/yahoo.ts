@@ -49,9 +49,82 @@ export function clearMarketCache(): void {
 
 export class UnknownSymbolError extends Error {
   constructor(symbol: string) {
-    super(`Unsupported symbol: ${symbol}`);
+    super(`Could not resolve symbol: ${symbol}`);
     this.name = 'UnknownSymbolError';
   }
+}
+
+/* -------------------------------------------------------------------------- */
+/*  Symbol resolution                                                         */
+/* -------------------------------------------------------------------------- */
+
+export interface ResolvedSymbol {
+  /** Canonical display symbol, e.g. `RELIANCE` (exchange suffix stripped). */
+  symbol: string;
+  /** Symbol passed to Yahoo, e.g. `RELIANCE.NS`. */
+  yahoo: string;
+  name: string;
+  exchange: string;
+  sector?: string;
+  isIndex: boolean;
+}
+
+const SYMBOL_PATTERN = /^[\^A-Z0-9][A-Z0-9&._-]{0,19}$/;
+
+/** Validates and normalizes user-supplied ticker input. */
+export function normalizeSymbolInput(raw: string): string {
+  return raw.trim().toUpperCase().replace(/\s+/g, '');
+}
+
+export function isValidSymbolFormat(symbol: string): boolean {
+  return SYMBOL_PATTERN.test(symbol);
+}
+
+/** Strips `.NS` / `.BO` / `^` decoration for display purposes. */
+function displaySymbol(yahooSymbol: string): string {
+  return yahooSymbol
+    .replace(/\.(NS|BO)$/i, '')
+    .replace(/^\^/, '')
+    .toUpperCase();
+}
+
+function exchangeFromYahoo(yahooSymbol: string, exchangeName?: string): string {
+  if (/\.NS$/i.test(yahooSymbol) || exchangeName === 'NSI') return 'NSE';
+  if (/\.BO$/i.test(yahooSymbol)) return 'BSE';
+  if (/^\^/.test(yahooSymbol)) return 'NSE';
+  return exchangeName || 'NSE';
+}
+
+/**
+ * Turns user input into an ordered list of candidate Yahoo symbols.
+ *
+ * - Known universe symbols map directly.
+ * - Dotted/suffixed input (RELIANCE.NS, ^NSEI, INFY.BO) is used as-is.
+ * - Bare tickers try NSE first, then BSE, then the raw input.
+ */
+export function candidateYahooSymbols(input: string): string[] {
+  const normalized = normalizeSymbolInput(input);
+  if (!normalized) return [];
+
+  const known = getUniverseEntry(displaySymbol(normalized));
+  if (known && !normalized.includes('.')) {
+    return [known.yahoo];
+  }
+
+  if (normalized.startsWith('^')) {
+    return [normalized];
+  }
+
+  // Explicit exchange suffix: try the requested listing, then fall back to the
+  // other Indian exchange and finally the bare ticker.
+  if (normalized.includes('.')) {
+    const base = normalized.replace(/\.(NS|BO)$/i, '');
+    const suffix = normalized.toUpperCase().endsWith('.BO') ? 'BO' : 'NS';
+    const other = suffix === 'BO' ? 'NS' : 'BO';
+    return [normalized, `${base}.${other}`, base];
+  }
+
+  return [`${normalized}.NS`, `${normalized}.BO`, normalized];
 }
 
 /* -------------------------------------------------------------------------- */
@@ -90,6 +163,9 @@ interface ParsedSeries {
   candles: OHLCV[];
   currency: string;
   longName?: string;
+  shortName?: string;
+  yahooSymbol?: string;
+  exchangeName?: string;
   previousClose?: number;
   regularMarketPrice?: number;
 }
@@ -141,7 +217,8 @@ export function parseYahooChart(payload: YahooChartResponse): ParsedSeries | nul
       high: round2(Math.max(high, open, close)),
       low: round2(Math.min(low, open, close)),
       close: round2(close),
-      volume: typeof volume === 'number' && Number.isFinite(volume) ? Math.max(0, Math.round(volume)) : 0,
+      volume:
+        typeof volume === 'number' && Number.isFinite(volume) ? Math.max(0, Math.round(volume)) : 0,
     };
 
     const adj = adjClose?.[i];
@@ -161,6 +238,9 @@ export function parseYahooChart(payload: YahooChartResponse): ParsedSeries | nul
     candles,
     currency: result.meta?.currency ?? 'INR',
     longName: result.meta?.longName ?? result.meta?.shortName,
+    shortName: result.meta?.shortName,
+    yahooSymbol: result.meta?.symbol,
+    exchangeName: result.meta?.exchangeName,
     previousClose: result.meta?.previousClose,
     regularMarketPrice: result.meta?.regularMarketPrice,
   };
@@ -222,40 +302,57 @@ export interface DatasetResult {
   /** True when the candle series came from a live upstream source. */
   live: boolean;
   cached: boolean;
+  /** Resolved exchange metadata (for dynamically searched symbols). */
+  resolved: ResolvedSymbol;
 }
 
 /**
- * Returns a validated dataset for the requested symbol.
+ * Resolves any supported NSE/BSE ticker and returns a validated dataset.
  *
- * Order of preference:
+ * Resolution order:
  *   1. Fresh in-memory cache entry.
- *   2. Yahoo Finance daily candles (5y, validated with Zod).
- *   3. Deterministic synthetic candles so the UI always has something to render.
+ *   2. Known universe mapping.
+ *   3. Yahoo candidate probing (`SYMBOL.NS`, `SYMBOL.BO`, raw).
+ *   4. Deterministic synthetic fallback so the UI always has something to render.
  */
-export async function getMarketDataset(
-  symbol: string,
+export async function resolveMarketDataset(
+  rawInput: string,
   range: string = DEFAULT_RANGE
 ): Promise<DatasetResult> {
-  const upper = symbol.toUpperCase();
-  const entry = getUniverseEntry(upper);
-  if (!entry) throw new UnknownSymbolError(upper);
-
-  const key = `${upper}:${range}`;
-  const now = Date.now();
-  const hit = cache.get(key);
-  if (hit && hit.expiresAt > now) {
-    return { dataset: hit.dataset, live: hit.dataset.isLive === true, cached: true };
+  const normalized = normalizeSymbolInput(rawInput);
+  if (!normalized || !isValidSymbolFormat(normalized)) {
+    throw new UnknownSymbolError(rawInput);
   }
 
-  const series = await fetchYahooSeries(entry.yahoo, range);
+  const known = getUniverseEntry(displaySymbol(normalized));
+  const candidates = known && !normalized.includes('.') ? [known.yahoo] : candidateYahooSymbols(normalized);
 
-  if (series) {
+  const cacheKey = `${normalized}:${range}`;
+  const now = Date.now();
+  const hit = cache.get(cacheKey);
+  if (hit && hit.expiresAt > now) {
+    return {
+      dataset: hit.dataset,
+      live: hit.dataset.isLive === true,
+      cached: true,
+      resolved: datasetToResolved(hit.dataset),
+    };
+  }
+
+  for (const candidate of candidates) {
+    const series = await fetchYahooSeries(candidate, range);
+    if (!series) continue;
+
+    const yahooSymbol = series.yahooSymbol || candidate;
+    const symbol = displaySymbol(yahooSymbol);
+    const exchange = exchangeFromYahoo(yahooSymbol, series.exchangeName);
+
     try {
       const dataset = validateDataset({
-        symbol: upper,
-        name: entry.name,
-        exchange: 'NSE',
-        sector: entry.sector,
+        symbol,
+        name: known?.name ?? series.longName ?? series.shortName ?? symbol,
+        exchange,
+        sector: known?.sector,
         dataSource: 'Yahoo Finance (EOD daily candles)',
         downloadDate: new Date().toISOString().slice(0, 10),
         adjustmentMethodology: 'Split and dividend adjusted close provided by upstream',
@@ -265,16 +362,56 @@ export async function getMarketDataset(
         candles: series.candles,
       }) as StockDataset;
 
-      cache.set(key, { dataset, expiresAt: now + CACHE_TTL_MS });
-      return { dataset, live: true, cached: false };
+      cache.set(cacheKey, { dataset, expiresAt: now + CACHE_TTL_MS });
+      return {
+        dataset,
+        live: true,
+        cached: false,
+        resolved: datasetToResolved(dataset),
+      };
     } catch {
-      // Validation failed — fall through to the synthetic fallback.
+      // Validation failed for this candidate; try the next one.
     }
   }
 
-  const fallback = buildSyntheticDataset(upper);
-  cache.set(key, { dataset: fallback, expiresAt: now + FAILURE_TTL_MS });
-  return { dataset: fallback, live: false, cached: false };
+  // No live candidates resolved.
+  //
+  // For a symbol in the curated universe we still serve a clearly-labelled
+  // deterministic series so the UI can render offline. For a symbol the user
+  // typed that does not exist upstream at all, throw so the API responds 404
+  // rather than silently showing fabricated prices.
+  if (!known) {
+    throw new UnknownSymbolError(normalized);
+  }
+
+  const fallback = buildSyntheticDataset(displaySymbol(normalized));
+  cache.set(cacheKey, { dataset: fallback, expiresAt: now + FAILURE_TTL_MS });
+  return {
+    dataset: fallback,
+    live: false,
+    cached: false,
+    resolved: datasetToResolved(fallback),
+  };
+}
+
+function datasetToResolved(dataset: StockDataset): ResolvedSymbol {
+  const known = getUniverseEntry(dataset.symbol);
+  return {
+    symbol: dataset.symbol,
+    yahoo: known?.yahoo ?? dataset.symbol,
+    name: dataset.name,
+    exchange: dataset.exchange,
+    sector: dataset.sector,
+    isIndex: dataset.sector === 'Index',
+  };
+}
+
+/** Backwards-compatible wrapper used by the scan route and older call sites. */
+export async function getMarketDataset(
+  symbol: string,
+  range: string = DEFAULT_RANGE
+): Promise<DatasetResult> {
+  return resolveMarketDataset(symbol, range);
 }
 
 /** Lightweight listing of the universe with metadata, for client pickers. */

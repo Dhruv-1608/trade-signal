@@ -8,11 +8,12 @@ import {
   BookOpen,
   Cpu,
   Layers,
+  Loader2,
   Search,
   ShieldAlert,
 } from 'lucide-react';
 import { useApp } from '@/lib/context/AppContext';
-import { UNIVERSE } from '@/lib/market/universe';
+import { useSymbolSearch } from '@/lib/hooks/useSymbolSearch';
 import { cn } from '@/lib/utils';
 
 interface PaletteItem {
@@ -42,26 +43,32 @@ export function CommandPalette() {
   const inputRef = useRef<HTMLInputElement>(null);
 
   const open = state.commandPaletteOpen;
+  const { results: searchResults, loading: searching } = useSymbolSearch(open ? query : '');
 
   const items = useMemo<PaletteItem[]>(() => {
-    const symbolItems: PaletteItem[] = UNIVERSE.map((u) => ({
-      id: `s-${u.symbol}`,
-      label: u.symbol,
-      sublabel: u.name,
-      symbol: u.symbol,
+    const q = query.trim().toLowerCase();
+
+    // Pages filtered locally.
+    const pages = q
+      ? PAGES.filter(
+          (p) =>
+            p.label.toLowerCase().includes(q) || (p.sublabel ?? '').toLowerCase().includes(q)
+        )
+      : PAGES;
+
+    // Symbols come from the live search (falls back to the universe locally).
+    const symbolItems: PaletteItem[] = searchResults.map((r) => ({
+      id: `s-${r.exchange}-${r.symbol}`,
+      label: r.symbol,
+      sublabel: r.name,
+      symbol: r.symbol,
       group: 'Symbols',
       icon: Activity,
     }));
 
-    const all = [...PAGES, ...symbolItems];
-    const q = query.trim().toLowerCase();
-    if (!q) return all;
-    return all.filter(
-      (item) =>
-        item.label.toLowerCase().includes(q) ||
-        (item.sublabel ?? '').toLowerCase().includes(q)
-    );
-  }, [query]);
+    // When there's no query yet, still offer the pages.
+    return [...pages, ...symbolItems];
+  }, [query, searchResults]);
 
   // Reset state whenever the palette opens.
   useEffect(() => {
@@ -147,18 +154,25 @@ export function CommandPalette() {
             ref={inputRef}
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder="Search pages or symbols…"
-            aria-label="Search pages or symbols"
+            placeholder="Search companies, symbols or pages…"
+            aria-label="Search companies, symbols or pages"
+            autoComplete="off"
+            spellCheck={false}
             className="flex-1 bg-transparent py-3.5 text-sm text-white placeholder:text-muted focus:outline-none"
           />
+          {searching && <Loader2 className="h-3.5 w-3.5 animate-spin text-muted" />}
           <kbd className="rounded border border-border bg-surface px-1.5 py-0.5 text-[10px] text-muted">
             ESC
           </kbd>
         </div>
 
         <div className="max-h-[min(60vh,420px)] overflow-y-auto p-2">
-          {items.length === 0 && (
-            <p className="px-3 py-6 text-center text-sm text-muted">No matches found.</p>
+          {items.length === 0 && !searching && (
+            <p className="px-3 py-6 text-center text-sm text-muted">
+              {query.trim()
+                ? `No matches for “${query.trim()}”.`
+                : 'Type a company name, ticker, or page name.'}
+            </p>
           )}
 
           {pages.length > 0 && (

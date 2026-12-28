@@ -310,6 +310,46 @@ export function EmptyState({ icon, title, description, action, className }: Empt
 }
 
 /* -------------------------------------------------------------------------- */
+/*  Symbol error panel                                                        */
+/* -------------------------------------------------------------------------- */
+
+interface SymbolErrorProps {
+  symbol: string;
+  message: string;
+  onRetry?: () => void;
+  className?: string;
+}
+
+export function SymbolErrorState({ symbol, message, onRetry, className }: SymbolErrorProps) {
+  return (
+    <div
+      className={cn(
+        'card flex flex-col items-center justify-center gap-4 px-6 py-16 text-center',
+        className
+      )}
+      role="alert"
+    >
+      <div className="flex h-12 w-12 items-center justify-center rounded-2xl border border-negative/25 bg-negative/10 text-negative">
+        <span className="text-lg font-black">!</span>
+      </div>
+      <div>
+        <h3 className="text-base font-bold text-white">Couldn't load {symbol}</h3>
+        <p className="mt-1.5 max-w-md text-sm text-muted">
+          {message}. Check the ticker or search for the company again — try an NSE/BSE listing such
+          as <span className="text-slate-300">RELIANCE</span>, <span className="text-slate-300">INFY</span>{' '}
+          or <span className="text-slate-300">^NSEI</span>.
+        </p>
+      </div>
+      {onRetry && (
+        <button type="button" onClick={onRetry} className="btn-secondary">
+          Try again
+        </button>
+      )}
+    </div>
+  );
+}
+
+/* -------------------------------------------------------------------------- */
 /*  Skeleton                                                                  */
 /* -------------------------------------------------------------------------- */
 

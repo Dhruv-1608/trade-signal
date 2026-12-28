@@ -30,16 +30,16 @@ import {
 } from 'lucide-react';
 import { useApp } from '@/lib/context/AppContext';
 import { useMarketData } from '@/lib/hooks/useMarketData';
-import { getUniverse } from '@/lib/market/universe';
 import { runAblationExperiments } from '@/lib/backtest/ablation';
 import { runCostSensitivity, runMonteCarlo, runWalkForward } from '@/lib/backtest/research';
 import { Breadcrumbs } from '@/components/layout/Breadcrumbs';
+import { SymbolSearch } from '@/components/ui/SymbolSearch';
 import {
   Badge,
   Card,
   PageHeader,
   Skeleton,
-  SymbolSelect,
+  SymbolErrorState,
 } from '@/components/ui';
 import { cn, formatINR, formatPct, pnlTone, toneText } from '@/lib/utils';
 import { downloadCsv, toCsv } from '@/lib/export';
@@ -49,9 +49,8 @@ export default function ResearchPage() {
   const symbol = state.selectedSymbol;
   const weights = state.weights;
   const riskConfig = state.riskConfig;
-  const universe = getUniverse();
 
-  const { dataset, loading, live, refresh } = useMarketData(symbol, '5y');
+  const { dataset, loading, live, error, refresh } = useMarketData(symbol, '5y');
   const candles = dataset?.candles ?? [];
 
   const [trainFraction, setTrainFraction] = useState(0.7);
@@ -121,6 +120,30 @@ export default function ResearchPage() {
     toast('Exported ablation results to CSV', 'success');
   };
 
+  if (error && !dataset) {
+    return (
+      <div className="mx-auto max-w-7xl space-y-6 px-4 py-8 sm:px-6 lg:px-8">
+        <Breadcrumbs items={[{ label: 'Research' }]} />
+        <PageHeader
+          eyebrow="Research lab"
+          title={symbol}
+          description="Could not resolve this symbol."
+          actions={
+            <SymbolSearch
+              value={symbol}
+              onSelect={(s) => {
+                setSymbol(s);
+                toast(`Switched to ${s}`, 'info');
+              }}
+              compact
+            />
+          }
+        />
+        <SymbolErrorState symbol={symbol} message={error} onRetry={refresh} />
+      </div>
+    );
+  }
+
   if (!baseline) {
     return (
       <div className="mx-auto max-w-7xl space-y-6 px-4 py-8 sm:px-6 lg:px-8">
@@ -144,14 +167,15 @@ export default function ResearchPage() {
         title="Factor Ablation & Sensitivity"
         description={`Robustness testing for ${symbol}: leave-one-out factor ablation, walk-forward split, Monte Carlo bootstrapping and transaction-cost sensitivity.`}
         actions={
-          <div className="flex items-center gap-2">
-            <SymbolSelect
-              symbols={universe.map((u) => u.symbol)}
+          <div className="flex flex-wrap items-center gap-2">
+            <SymbolSearch
               value={symbol}
-              onChange={(s) => {
+              selectedName={dataset?.name}
+              onSelect={(s) => {
                 setSymbol(s);
                 toast(`Switched to ${s}`, 'info');
               }}
+              compact
             />
             <button
               type="button"

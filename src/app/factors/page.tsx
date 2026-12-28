@@ -14,11 +14,11 @@ import {
 } from 'lucide-react';
 import { useApp } from '@/lib/context/AppContext';
 import { useMarketData } from '@/lib/hooks/useMarketData';
-import { getUniverse } from '@/lib/market/universe';
 import { analyzeSeries } from '@/lib/trading/analyze';
 import { factorContributions, weightPercentages } from '@/lib/trading/scoring';
 import { FactorWeightControls } from '@/components/dashboard/FactorWeightControls';
 import { Breadcrumbs } from '@/components/layout/Breadcrumbs';
+import { SymbolSearch } from '@/components/ui/SymbolSearch';
 import {
   Badge,
   Card,
@@ -26,8 +26,8 @@ import {
   PageHeader,
   ProgressBar,
   ScoreRing,
-  SymbolSelect,
   Skeleton,
+  SymbolErrorState,
 } from '@/components/ui';
 import { cn, formatPct, scoreTone, toneText } from '@/lib/utils';
 
@@ -45,9 +45,7 @@ export default function FactorsPage() {
   const { state, setSymbol, setWeights, resetWeights, toast } = useApp();
   const symbol = state.selectedSymbol;
   const weights = state.weights;
-  const universe = getUniverse();
-
-  const { dataset, loading, live, refresh } = useMarketData(symbol, '5y');
+  const { dataset, loading, live, error, refresh } = useMarketData(symbol, '5y');
   const candles = dataset?.candles ?? [];
 
   const snapshot = useMemo(() => {
@@ -122,6 +120,30 @@ export default function FactorsPage() {
 
   const pct = useMemo(() => weightPercentages(weights), [weights]);
 
+  if (error && !dataset) {
+    return (
+      <div className="mx-auto max-w-7xl space-y-6 px-4 py-8 sm:px-6 lg:px-8">
+        <Breadcrumbs items={[{ label: 'Factors' }]} />
+        <PageHeader
+          eyebrow="Factor engine"
+          title={symbol}
+          description="Could not resolve this symbol."
+          actions={
+            <SymbolSearch
+              value={symbol}
+              onSelect={(s) => {
+                setSymbol(s);
+                toast(`Switched to ${s}`, 'info');
+              }}
+              compact
+            />
+          }
+        />
+        <SymbolErrorState symbol={symbol} message={error} onRetry={refresh} />
+      </div>
+    );
+  }
+
   if (!snapshot) {
     return (
       <div className="mx-auto max-w-7xl space-y-6 px-4 py-8 sm:px-6 lg:px-8">
@@ -150,14 +172,15 @@ export default function FactorsPage() {
         title="Factor Analysis & Indicator Deep Dive"
         description={`Normalized 0–100 scores and underlying indicator metrics for ${symbol}. Every score is derived from transparent, deterministic formulas on daily OHLCV candles.`}
         actions={
-          <div className="flex items-center gap-2">
-            <SymbolSelect
-              symbols={universe.map((u) => u.symbol)}
+          <div className="flex flex-wrap items-center gap-2">
+            <SymbolSearch
               value={symbol}
-              onChange={(s) => {
+              selectedName={dataset?.name}
+              onSelect={(s) => {
                 setSymbol(s);
                 toast(`Switched to ${s}`, 'info');
               }}
+              compact
             />
             <button
               type="button"

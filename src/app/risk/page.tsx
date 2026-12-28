@@ -23,7 +23,8 @@ import { useMarketData } from '@/lib/hooks/useMarketData';
 import { evaluateRisk, resolveRiskConfig } from '@/lib/trading/risk';
 import { runBacktestSimulation } from '@/lib/backtest/engine';
 import { Breadcrumbs } from '@/components/layout/Breadcrumbs';
-import { Badge, Card, PageHeader, ProgressBar } from '@/components/ui';
+import { SymbolSearch } from '@/components/ui/SymbolSearch';
+import { Badge, Card, PageHeader, ProgressBar, SymbolErrorState } from '@/components/ui';
 import { cn, formatINR, formatPct, pnlTone } from '@/lib/utils';
 
 const RULES = [
@@ -74,18 +75,12 @@ const SLIDERS: SliderConfig[] = [
 ];
 
 export default function RiskPage() {
-  const {
-    state,
-    setSymbol,
-    setRiskConfig,
-    resetRiskConfig,
-    toast,
-  } = useApp();
+  const { state, setSymbol, setRiskConfig, resetRiskConfig, toast } = useApp();
   const symbol = state.selectedSymbol;
   const riskConfig = state.riskConfig;
   const weights = state.weights;
 
-  const { dataset, live } = useMarketData(symbol, '5y');
+  const { dataset, live, error, refresh } = useMarketData(symbol, '5y');
   const candles = dataset?.candles ?? [];
   const latestClose = candles.length > 0 ? candles[candles.length - 1].close : 0;
   const resolved = resolveRiskConfig(riskConfig);
@@ -201,7 +196,16 @@ export default function RiskPage() {
         title="Risk Management"
         description="Configure the parameters that guard every decision. Changes apply immediately across the dashboard, factors and backtest pages."
         actions={
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
+            <SymbolSearch
+              value={symbol}
+              selectedName={dataset?.name}
+              onSelect={(s) => {
+                setSymbol(s);
+                toast(`Switched to ${s}`, 'info');
+              }}
+              compact
+            />
             <Badge tone="positive" dot>
               Risk engine active
             </Badge>
@@ -220,6 +224,12 @@ export default function RiskPage() {
         }
       />
 
+      {error && !dataset && (
+        <SymbolErrorState symbol={symbol} message={error} onRetry={refresh} />
+      )}
+
+      {dataset && (
+        <>
       {/* Data provenance strip */}
       <div className="flex flex-wrap items-center gap-x-5 gap-y-1.5 rounded-xl border border-border bg-surface/60 px-4 py-2.5 text-[11px] text-muted">
         <span className="flex items-center gap-1.5">
@@ -487,6 +497,8 @@ export default function RiskPage() {
           })}
         </div>
       </Card>
+        </>
+      )}
     </div>
   );
 }

@@ -7,10 +7,18 @@ import React, {
   useCallback,
   useMemo,
   useRef,
+  useEffect,
   ReactNode,
 } from 'react';
 import { FactorWeights, DEFAULT_WEIGHTS } from '@/lib/trading/scoring';
 import { RiskConfig, DEFAULT_RISK_CONFIG } from '@/lib/trading/risk';
+import { getUniverse } from '@/lib/market/universe';
+
+const STORAGE_KEY = 'tradesignal:preferences:v1';
+const DEFAULT_WATCHLIST = getUniverse()
+  .filter((u) => u.sector !== 'Index')
+  .slice(0, 8)
+  .map((u) => u.symbol);
 
 /* -------------------------------------------------------------------------- */
 /*  Toasts                                                                    */
@@ -37,6 +45,8 @@ type AppState = {
   toasts: Toast[];
   /** Global command palette visibility. */
   commandPaletteOpen: boolean;
+  /** User-managed watchlist of symbols (persisted to localStorage). */
+  watchlist: string[];
 };
 
 type Action =
@@ -49,7 +59,10 @@ type Action =
   | { type: 'RESET_RISK_CONFIG' }
   | { type: 'PUSH_TOAST'; payload: Toast }
   | { type: 'DISMISS_TOAST'; payload: number }
-  | { type: 'SET_COMMAND_PALETTE'; payload: boolean };
+  | { type: 'SET_COMMAND_PALETTE'; payload: boolean }
+  | { type: 'ADD_TO_WATCHLIST'; payload: string }
+  | { type: 'REMOVE_FROM_WATCHLIST'; payload: string }
+  | { type: 'HYDRATE'; payload: Partial<AppState> };
 
 const initialState: AppState = {
   hasError: false,
@@ -59,6 +72,7 @@ const initialState: AppState = {
   riskConfig: { ...DEFAULT_RISK_CONFIG },
   toasts: [],
   commandPaletteOpen: false,
+  watchlist: DEFAULT_WATCHLIST,
 };
 
 function reducer(state: AppState, action: Action): AppState {
@@ -83,6 +97,14 @@ function reducer(state: AppState, action: Action): AppState {
       return { ...state, toasts: state.toasts.filter((t) => t.id !== action.payload) };
     case 'SET_COMMAND_PALETTE':
       return { ...state, commandPaletteOpen: action.payload };
+    case 'ADD_TO_WATCHLIST':
+      return state.watchlist.includes(action.payload)
+        ? state
+        : { ...state, watchlist: [...state.watchlist, action.payload] };
+    case 'REMOVE_FROM_WATCHLIST':
+      return { ...state, watchlist: state.watchlist.filter((s) => s !== action.payload) };
+    case 'HYDRATE':
+      return { ...state, ...action.payload };
     default:
       return state;
   }
@@ -96,6 +118,8 @@ interface AppContextValue {
   resetWeights: () => void;
   setRiskConfig: (config: Partial<RiskConfig>) => void;
   resetRiskConfig: () => void;
+  addToWatchlist: (symbol: string) => void;
+  removeFromWatchlist: (symbol: string) => void;
   toast: (message: string, tone?: ToastTone) => void;
   dismissToast: (id: number) => void;
   openCommandPalette: () => void;
@@ -107,6 +131,49 @@ const AppStateContext = createContext<AppContextValue | undefined>(undefined);
 export function AppProvider({ children }: { children: ReactNode }) {
   const [state, dispatch] = useReducer(reducer, initialState);
   const toastId = useRef(1);
+  const hydrated = useRef(false);
+
+  // Load persisted preferences once on mount (client only).
+  useEffect(() => {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw) as Partial<AppState>;
+        const patch: Partial<AppState> = {};
+        if (typeof parsed.selectedSymbol === 'string' && parsed.selectedSymbol) {
+          patch.selectedSymbol = parsed.selectedSymbol.toUpperCase();
+        }
+        if (parsed.weights) patch.weights = { ...DEFAULT_WEIGHTS, ...parsed.weights };
+        if (parsed.riskConfig) patch.riskConfig = { ...DEFAULT_RISK_CONFIG, ...parsed.riskConfig };
+        if (Array.isArray(parsed.watchlist) && parsed.watchlist.length > 0) {
+          patch.watchlist = parsed.watchlist;
+        }
+        dispatch({ type: 'HYDRATE', payload: patch });
+      }
+    } catch {
+      // Ignore corrupt preferences and keep defaults.
+    } finally {
+      hydrated.current = true;
+    }
+  }, []);
+
+  // Persist relevant preferences on every change (after hydration).
+  useEffect(() => {
+    if (!hydrated.current) return;
+    try {
+      localStorage.setItem(
+        STORAGE_KEY,
+        JSON.stringify({
+          selectedSymbol: state.selectedSymbol,
+          weights: state.weights,
+          riskConfig: state.riskConfig,
+          watchlist: state.watchlist,
+        })
+      );
+    } catch {
+      // Storage may be unavailable (private mode); ignore.
+    }
+  }, [state.selectedSymbol, state.weights, state.riskConfig, state.watchlist]);
 
   const dismissToast = useCallback((id: number) => {
     dispatch({ type: 'DISMISS_TOAST', payload: id });
@@ -130,6 +197,10 @@ export function AppProvider({ children }: { children: ReactNode }) {
       resetWeights: () => dispatch({ type: 'RESET_WEIGHTS' }),
       setRiskConfig: (config) => dispatch({ type: 'SET_RISK_CONFIG', payload: config }),
       resetRiskConfig: () => dispatch({ type: 'RESET_RISK_CONFIG' }),
+      addToWatchlist: (symbol) =>
+        dispatch({ type: 'ADD_TO_WATCHLIST', payload: symbol.toUpperCase() }),
+      removeFromWatchlist: (symbol) =>
+        dispatch({ type: 'REMOVE_FROM_WATCHLIST', payload: symbol.toUpperCase() }),
       toast,
       dismissToast,
       openCommandPalette: () => dispatch({ type: 'SET_COMMAND_PALETTE', payload: true }),

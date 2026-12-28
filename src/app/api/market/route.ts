@@ -1,6 +1,11 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { getMarketDataset, listUniverse, UnknownSymbolError } from '@/lib/market/yahoo';
-import { isSupportedSymbol } from '@/lib/market/universe';
+import {
+  getMarketDataset,
+  isValidSymbolFormat,
+  normalizeSymbolInput,
+  UnknownSymbolError,
+} from '@/lib/market/yahoo';
+import { listUniverse } from '@/lib/market/yahoo';
 
 export const dynamic = 'force-dynamic';
 export const runtime = 'nodejs';
@@ -9,12 +14,17 @@ const ALLOWED_RANGES = new Set(['1y', '2y', '3y', '5y', '10y']);
 
 /**
  * GET /api/market?symbol=RELIANCE&range=5y
- * Returns a validated daily OHLCV dataset for a supported NSE symbol.
+ *
+ * Resolves ANY NSE/BSE ticker or index (e.g. RELIANCE, TCS, INFY, ^NSEI,
+ * INFY.BO) and returns a validated daily OHLCV dataset. If the symbol cannot be
+ * resolved upstream, `meta.live` is false and the dataset is a clearly-labelled
+ * deterministic simulation.
  */
 export async function GET(request: NextRequest) {
   const { searchParams } = new URL(request.url);
-  const symbol = (searchParams.get('symbol') ?? '').toUpperCase();
+  const rawSymbol = searchParams.get('symbol') ?? '';
   const range = searchParams.get('range') ?? '5y';
+  const symbol = normalizeSymbolInput(rawSymbol);
 
   if (!symbol) {
     return NextResponse.json(
@@ -23,25 +33,28 @@ export async function GET(request: NextRequest) {
     );
   }
 
-  if (!isSupportedSymbol(symbol)) {
+  if (!isValidSymbolFormat(symbol)) {
     return NextResponse.json(
-      { error: `Unsupported symbol: ${symbol}`, universe: listUniverse() },
-      { status: 404 }
+      { error: `Invalid symbol format: ${rawSymbol}` },
+      { status: 400 }
     );
   }
 
   if (!ALLOWED_RANGES.has(range)) {
     return NextResponse.json(
-      { error: `Unsupported range: ${range}. Allowed: ${Array.from(ALLOWED_RANGES).join(', ')}` },
+      {
+        error: `Unsupported range: ${range}. Allowed: ${Array.from(ALLOWED_RANGES).join(', ')}`,
+      },
       { status: 400 }
     );
   }
 
   try {
-    const { dataset, live, cached } = await getMarketDataset(symbol, range);
+    const { dataset, live, cached, resolved } = await getMarketDataset(symbol, range);
     return NextResponse.json(
       {
         dataset,
+        resolved,
         meta: {
           live,
           cached,
@@ -51,7 +64,6 @@ export async function GET(request: NextRequest) {
       },
       {
         headers: {
-          // Cache at the edge briefly; the upstream layer already TTL-caches.
           'Cache-Control': 'public, s-maxage=120, stale-while-revalidate=300',
         },
       }
@@ -60,9 +72,6 @@ export async function GET(request: NextRequest) {
     if (error instanceof UnknownSymbolError) {
       return NextResponse.json({ error: error.message }, { status: 404 });
     }
-    return NextResponse.json(
-      { error: 'Failed to load market dataset' },
-      { status: 500 }
-    );
+    return NextResponse.json({ error: 'Failed to load market dataset' }, { status: 500 });
   }
 }

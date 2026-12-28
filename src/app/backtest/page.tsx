@@ -19,7 +19,6 @@ import {
 } from 'lucide-react';
 import { useApp } from '@/lib/context/AppContext';
 import { useMarketData } from '@/lib/hooks/useMarketData';
-import { getUniverse } from '@/lib/market/universe';
 import { runBacktestSimulation } from '@/lib/backtest/engine';
 import {
   EquityChart,
@@ -27,6 +26,7 @@ import {
   TradeDistribution,
 } from '@/components/charts/EquityChart';
 import { Breadcrumbs } from '@/components/layout/Breadcrumbs';
+import { SymbolSearch } from '@/components/ui/SymbolSearch';
 import {
   Badge,
   Card,
@@ -34,7 +34,7 @@ import {
   PageHeader,
   StatCard,
   Skeleton,
-  SymbolSelect,
+  SymbolErrorState,
 } from '@/components/ui';
 import { cn, formatINR, formatPct, pnlTone, toneText } from '@/lib/utils';
 import { downloadCsv, toCsv } from '@/lib/export';
@@ -49,9 +49,8 @@ export default function BacktestPage() {
   const symbol = state.selectedSymbol;
   const weights = state.weights;
   const riskConfig = state.riskConfig;
-  const universe = getUniverse();
 
-  const { dataset, loading, live, refresh } = useMarketData(symbol, '5y');
+  const { dataset, loading, live, error, refresh } = useMarketData(symbol, '5y');
   const candles = dataset?.candles ?? [];
 
   const [sortKey, setSortKey] = useState<SortKey>('id');
@@ -133,6 +132,30 @@ export default function BacktestPage() {
     toast(`Exported ${filteredTrades.length} trades to CSV`, 'success');
   };
 
+  if (error && !dataset) {
+    return (
+      <div className="mx-auto max-w-7xl space-y-6 px-4 py-8 sm:px-6 lg:px-8">
+        <Breadcrumbs items={[{ label: 'Backtest' }]} />
+        <PageHeader
+          eyebrow="Historical simulation"
+          title={symbol}
+          description="Could not resolve this symbol."
+          actions={
+            <SymbolSearch
+              value={symbol}
+              onSelect={(s) => {
+                setSymbol(s);
+                toast(`Switched to ${s}`, 'info');
+              }}
+              compact
+            />
+          }
+        />
+        <SymbolErrorState symbol={symbol} message={error} onRetry={refresh} />
+      </div>
+    );
+  }
+
   if (!summary) {
     return (
       <div className="mx-auto max-w-7xl space-y-6 px-4 py-8 sm:px-6 lg:px-8">
@@ -177,14 +200,15 @@ export default function BacktestPage() {
         title="Backtest Simulation"
         description={`Deterministic, event-driven backtests with realistic NSE transaction costs for ${symbol}. Signals evaluate at close and execute at the next session open, with optional slippage and trailing stops from the Risk page.`}
         actions={
-          <div className="flex items-center gap-2">
-            <SymbolSelect
-              symbols={universe.map((u) => u.symbol)}
+          <div className="flex flex-wrap items-center gap-2">
+            <SymbolSearch
               value={symbol}
-              onChange={(s) => {
+              selectedName={dataset?.name}
+              onSelect={(s) => {
                 setSymbol(s);
                 toast(`Switched to ${s}`, 'info');
               }}
+              compact
             />
             <button
               type="button"

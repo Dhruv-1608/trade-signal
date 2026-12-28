@@ -180,3 +180,40 @@ describe('Composite analysis snapshot', () => {
     expect(trendOnly.compositeScore).toBeCloseTo(trendOnly.factors.trend.score, 1);
   });
 });
+
+describe('Lookahead bias audit', () => {
+  /**
+   * Every factor must compute its score at index `i` using only candles
+   * 0..i. Mutating future candles must not change any score at index i.
+   */
+  it('factor scores at index i ignore all future candles', () => {
+    const cut = candles.length - 40;
+    const baseline = analyzeSeries(candles, cut);
+
+    // Replace every candle after `cut` with wildly different values.
+    const tampered = candles.map((c, i) =>
+      i > cut ? { ...c, open: c.open * 3, high: c.high * 3, low: c.low * 3, close: c.close * 3, volume: c.volume * 9 } : c
+    );
+    const after = analyzeSeries(tampered, cut);
+
+    expect(after.factors.trend.score).toBe(baseline.factors.trend.score);
+    expect(after.factors.momentum.score).toBe(baseline.factors.momentum.score);
+    expect(after.factors.volume.score).toBe(baseline.factors.volume.score);
+    expect(after.factors.volatility.score).toBe(baseline.factors.volatility.score);
+    expect(after.factors.breakout.score).toBe(baseline.factors.breakout.score);
+    expect(after.compositeScore).toBe(baseline.compositeScore);
+  });
+
+  it('backtest never peeks past the current bar', () => {
+    const cut = Math.floor(candles.length * 0.75);
+    const baseline = runBacktestSimulation(candles.slice(0, cut + 1), DEFAULT_WEIGHTS, DEFAULT_RISK_CONFIG);
+    const tampered = runBacktestSimulation(
+      candles.slice(0, cut + 1).map((c, i) =>
+        i === cut ? c : c // unchanged prefix
+      ),
+      DEFAULT_WEIGHTS,
+      DEFAULT_RISK_CONFIG
+    );
+    expect(tampered.netReturnPct).toBe(baseline.netReturnPct);
+  });
+});

@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { StockDataset } from '@/lib/types/market';
 import { buildSyntheticDataset } from '@/lib/market/fallback';
+import { getUniverseEntry } from '@/lib/market/universe';
 
 export interface MarketDataState {
   dataset: StockDataset | null;
@@ -63,11 +64,18 @@ export function useMarketData(symbol: string, range: string = '5y'): MarketDataS
     const id = ++requestId.current;
     let cancelled = false;
 
-    // Show synthetic data immediately while the network request is in flight.
+    // Show synthetic data immediately while the network request is in flight,
+    // but only for curated universe symbols. A user-typed ticker we've never
+    // heard of should not flash fabricated prices — it waits for the API and
+    // surfaces a proper error if the symbol doesn't exist.
+    const known = getUniverseEntry(symbol);
     if (!hit) {
-      const fallback = buildSyntheticDataset(symbol);
-      setDataset(fallback);
-      setLive(false);
+      if (known) {
+        setDataset(buildSyntheticDataset(symbol));
+        setLive(false);
+      } else {
+        setDataset(null);
+      }
       setLoading(true);
     } else {
       setLoading(true);
@@ -104,6 +112,9 @@ export function useMarketData(symbol: string, range: string = '5y'): MarketDataS
         if (!cancelled && id === requestId.current) {
           setError(err instanceof Error ? err.message : 'Unable to load market data');
           setLive(false);
+          // An unknown ticker (404) has no usable data — clear any placeholder
+          // so the page shows the error state instead of stale prices.
+          if (!known) setDataset(null);
         }
       } finally {
         if (!cancelled && id === requestId.current) setLoading(false);

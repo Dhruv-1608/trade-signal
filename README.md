@@ -39,6 +39,22 @@ TradeSignal provides a transparent, explainable, quantitative framework for eval
 
 ---
 
+## 🔍 Dynamic Symbol Search
+
+You no longer pick from a fixed list. Type **any** company name or ticker into the search box on
+any page — NSE, BSE, and indices are all supported (`RELIANCE`, `INFY`, `^NSEI`, `INFY.BO`, `WIPRO`,
+`TATASTEEL`, …).
+
+- `GET /api/search?q=tata` — Yahoo-backed search filtered to NSE/BSE listings, merged with the
+  curated universe, cached for 60 s.
+- `GET /api/market?symbol=TATASTEEL` — resolves arbitrary tickers by probing `SYMBOL.NS`,
+  `SYMBOL.BO`, then the bare ticker. Unknown tickers return `404` instead of fabricated data.
+- The `⌘K` command palette searches companies live, not just pages.
+- Selected symbol, factor weights, risk config and watchlist persist to `localStorage`.
+- A **Watchlist** strip on the dashboard pins any searched symbol with its live composite score.
+
+---
+
 ## 🔌 Live Market Data
 
 TradeSignal streams real daily OHLCV candles from Yahoo Finance through a server-side proxy:
