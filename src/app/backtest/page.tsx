@@ -53,7 +53,7 @@ export default function BacktestPage() {
   const riskConfig = state.riskConfig;
 
   const { dataset, loading, live, error, refresh } = useMarketData(symbol, '5y');
-  const candles = dataset?.candles ?? [];
+  const candles = useMemo(() => dataset?.candles ?? [], [dataset]);
 
   const [sortKey, setSortKey] = useState<SortKey>('id');
   const [sortDir, setSortDir] = useState<SortDir>('asc');

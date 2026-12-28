@@ -134,7 +134,9 @@ export function SymbolSearch({
               onKeyDown={handleKeyDown}
               placeholder={placeholder}
               aria-label={label}
+              role="combobox"
               aria-expanded="true"
+              aria-controls="symbol-search-results"
               aria-autocomplete="list"
               autoComplete="off"
               spellCheck={false}
@@ -148,6 +150,7 @@ export function SymbolSearch({
 
           {/* Results dropdown */}
           <div
+            id="symbol-search-results"
             role="listbox"
             aria-label="Search results"
             className="absolute left-0 top-full z-50 mt-1.5 max-h-80 w-[min(340px,calc(100vw-2rem))] overflow-y-auto rounded-lg border border-border-strong bg-card shadow-2xl"

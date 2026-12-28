@@ -55,7 +55,7 @@ export default function ResearchPage() {
   const riskConfig = state.riskConfig;
 
   const { dataset, loading, live, error, refresh } = useMarketData(symbol, '5y');
-  const candles = dataset?.candles ?? [];
+  const candles = useMemo(() => dataset?.candles ?? [], [dataset]);
 
   const [trainFraction, setTrainFraction] = useState(0.7);
   const [mcIterations, setMcIterations] = useState(500);

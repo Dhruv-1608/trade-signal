@@ -85,7 +85,7 @@ export default function DashboardPage() {
   const { dataset, loading, live, cached, fetchedAt, refresh, error } = useMarketData(symbol, '5y');
   const scan = useScan(false);
 
-  const candles = dataset?.candles ?? [];
+  const candles = useMemo(() => dataset?.candles ?? [], [dataset]);
 
   const snapshot = useMemo(() => {
     if (candles.length < 50) return null;

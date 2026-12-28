@@ -62,22 +62,44 @@ const SECTIONS = [
     title: 'The Five Trading Factors',
     icon: Sigma,
     body: (
-      <ul className="space-y-3 text-sm text-body">
-        {[
-          ['Trend Strength (25%)', 'Evaluates EMA 20, EMA 50 and SMA 200 alignment plus price structure.'],
-          ['Momentum (20%)', 'Combines RSI 14 positioning with MACD (12, 26, 9) histogram direction.'],
-          ['Volume Confirmation (20%)', 'Analyzes relative volume against the 20-session average and price direction.'],
-          ['Volatility and Risk (15%)', 'Uses ATR 14 and ATR percentage to classify volatility regimes.'],
-          ['Breakout Quality Score (20%)', 'Original experimental factor measuring breakout distance above 20-session resistance and candle closing strength.'],
-        ].map(([name, desc]) => (
-          <li key={name} className="flex gap-3">
-            <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-positive" />
-            <span>
-              <strong className="text-foreground">{name}:</strong> {desc}
-            </span>
-          </li>
-        ))}
-      </ul>
+      <div className="space-y-4">
+        <ul className="space-y-3 text-sm text-body">
+          {[
+            ['Trend Strength (25%)', 'Evaluates EMA 20, EMA 50 and SMA 200 alignment plus price structure.'],
+            ['Momentum (20%)', 'Combines RSI 14 positioning with MACD (12, 26, 9) histogram direction.'],
+            ['Volume Confirmation (20%)', 'Analyzes relative volume against the 20-session average and price direction.'],
+            ['Volatility and Risk (15%)', 'Uses ATR 14 and ATR percentage to classify volatility regimes.'],
+            ['Breakout Quality Score (20%)', 'Original experimental factor measuring breakout distance above 20-session resistance and candle closing strength.'],
+          ].map(([name, desc]) => (
+            <li key={name} className="flex gap-3">
+              <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-positive" />
+              <span>
+                <strong className="text-foreground">{name}:</strong> {desc}
+              </span>
+            </li>
+          ))}
+        </ul>
+
+        <div className="rounded-xl border border-border bg-surface p-4">
+          <span className="section-title">Why these weights</span>
+          <p className="mt-2 text-[13px] leading-relaxed text-body">
+            Each weight answers a question the strategy must get right before risking capital.
+            <strong className="text-foreground"> Trend (25%)</strong> is the primary regime filter —
+            trading against the 200-day trend is the fastest way to lose money. <strong className="text-foreground">Momentum
+            (20%)</strong> and <strong className="text-foreground">Volume (20%)</strong> confirm that the
+            move has participation rather than being a drift. <strong className="text-foreground">Breakout
+            quality (20%)</strong> rewards entries near a clean resistance break with a strong close,
+            which is where the reward-to-risk ratio improves. <strong className="text-foreground">Volatility
+            & risk (15%)</strong> is deliberately the smallest weight: it is a veto on poor
+            conditions, not a reason to buy.
+          </p>
+          <p className="mt-2 text-[12px] leading-relaxed text-muted">
+            No weight comes from a fitted model. They were chosen from first principles, then each
+            one is validated by the leave-one-out ablation on the Research page — if removing a
+            factor improves returns, the model is telling you its weight is wrong.
+          </p>
+        </div>
+      </div>
     ),
   },
   {
@@ -200,7 +222,7 @@ const SECTIONS = [
           </li>
           <li className="flex gap-3">
             <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-positive" />
-            <span><strong className="text-foreground">Walk-forward:</strong> split candles into in-sample and out-of-sample windows; a strategy is "robust" only if the out-of-sample return stays positive and holds at least half the in-sample return.</span>
+            <span><strong className="text-foreground">Walk-forward:</strong> split candles into in-sample and out-of-sample windows; a strategy is &ldquo;robust&rdquo; only if the out-of-sample return stays positive and holds at least half the in-sample return.</span>
           </li>
           <li className="flex gap-3">
             <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-positive" />

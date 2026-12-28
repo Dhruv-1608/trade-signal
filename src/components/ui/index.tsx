@@ -245,7 +245,7 @@ export function SymbolErrorState({ symbol, message, onRetry, className }: Symbol
         <span className="text-base font-semibold">!</span>
       </div>
       <div>
-        <h3 className="text-base font-semibold text-foreground">Couldn't load {symbol}</h3>
+        <h3 className="text-base font-semibold text-foreground">Unable to load {symbol}</h3>
         <p className="mt-1.5 max-w-md text-[13px] leading-relaxed text-muted">
           {message}. Check the ticker or search for the company again — try an NSE/BSE listing such
           as <span className="text-body">RELIANCE</span>, <span className="text-body">INFY</span>{' '}

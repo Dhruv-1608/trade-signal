@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import {
   Activity,
@@ -97,6 +97,19 @@ export function CommandPalette() {
 
   const dialogRef = useRef<HTMLDivElement>(null);
 
+  const selectItem = useCallback(
+    (item: PaletteItem) => {
+      if (item.symbol) {
+        setSymbol(item.symbol);
+        if (item.href) router.push(item.href);
+      } else if (item.href) {
+        router.push(item.href);
+      }
+      closeCommandPalette();
+    },
+    [setSymbol, router, closeCommandPalette]
+  );
+
   // Escape + arrow navigation + focus trap.
   useEffect(() => {
     if (!open) return;
@@ -135,17 +148,7 @@ export function CommandPalette() {
     };
     window.addEventListener('keydown', handler);
     return () => window.removeEventListener('keydown', handler);
-  }, [open, items, activeIndex, closeCommandPalette]);
-
-  function selectItem(item: PaletteItem) {
-    if (item.symbol) {
-      setSymbol(item.symbol);
-      if (item.href) router.push(item.href);
-    } else if (item.href) {
-      router.push(item.href);
-    }
-    closeCommandPalette();
-  }
+  }, [open, items, activeIndex, closeCommandPalette, selectItem]);
 
   // Reset the active index when the filtered list shrinks.
   useEffect(() => {
