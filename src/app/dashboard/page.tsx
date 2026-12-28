@@ -10,7 +10,9 @@ import { calculateBreakoutFactor } from '@/lib/factors/breakout';
 import { calculateCompositeScore, DEFAULT_WEIGHTS } from '@/lib/trading/scoring';
 import { evaluateDecision } from '@/lib/trading/decisions';
 import { evaluateRisk, DEFAULT_RISK_CONFIG } from '@/lib/trading/risk';
-import { ShieldCheck, AlertTriangle, Layers } from 'lucide-react';
+import { ShieldCheck, AlertTriangle, Layers, BarChart3 } from 'lucide-react';
+import { TradeChart } from '@/components/charts/TradeChart';
+import { runBacktestSimulation } from '@/lib/backtest/engine';
 
 export default function DashboardPage() {
   const symbols = getSupportedSymbols();
@@ -25,6 +27,8 @@ export default function DashboardPage() {
   const volume = useMemo(() => calculateVolumeFactor(dataset.candles, latestIndex), [dataset, latestIndex]);
   const volatility = useMemo(() => calculateVolatilityFactor(dataset.candles, latestIndex), [dataset, latestIndex]);
   const breakout = useMemo(() => calculateBreakoutFactor(dataset.candles, latestIndex), [dataset, latestIndex]);
+  
+  const backtest = useMemo(() => runBacktestSimulation(dataset.candles, DEFAULT_WEIGHTS, DEFAULT_RISK_CONFIG), [dataset]);
 
   const compositeScore = useMemo(() => {
     return calculateCompositeScore(
@@ -69,6 +73,9 @@ export default function DashboardPage() {
           </select>
         </div>
       </div>
+      
+      {/* Dynamic Trade Visual Chart */}
+      <TradeChart candles={dataset.candles} trades={backtest.trades} />
 
       <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
         <div className="p-6 rounded-xl bg-card border border-border flex flex-col justify-between">
