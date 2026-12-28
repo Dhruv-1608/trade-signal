@@ -113,7 +113,7 @@ export function SymbolSearch({
         >
           <Search className="h-3.5 w-3.5 text-muted" />
           <span className="flex flex-col leading-tight">
-            <span className="font-mono text-sm font-semibold text-white">{value}</span>
+            <span className="font-mono text-sm font-semibold text-foreground">{value}</span>
             {selectedName && !compact && (
               <span className="max-w-[180px] truncate text-[10px] text-muted">{selectedName}</span>
             )}
@@ -139,7 +139,7 @@ export function SymbolSearch({
               autoComplete="off"
               spellCheck={false}
               className={cn(
-                'w-full bg-transparent text-sm text-white placeholder:text-muted focus:outline-none',
+                'w-full bg-transparent text-sm text-foreground placeholder:text-muted focus:outline-none',
                 compact ? 'min-w-[140px]' : 'min-w-[220px]'
               )}
             />
@@ -154,8 +154,8 @@ export function SymbolSearch({
           >
             {query.trim().length === 0 && (
               <p className="px-3.5 py-3 text-xs text-muted">
-                Start typing a company name or NSE/BSE ticker, e.g. <span className="text-slate-300">tata</span> or{' '}
-                <span className="text-slate-300">INFY</span>.
+                Start typing a company name or NSE/BSE ticker, e.g. <span className="text-body">tata</span> or{' '}
+                <span className="text-body">INFY</span>.
               </p>
             )}
 
@@ -184,13 +184,13 @@ export function SymbolSearch({
                 className={cn(
                   'flex w-full items-center gap-2.5 border-t border-border px-3.5 py-2.5 text-left text-sm transition-colors',
                   activeIndex === results.length
-                    ? 'bg-primary/15 text-white'
-                    : 'text-slate-300 hover:bg-white/[0.04]'
+                    ? 'bg-primary/15 text-foreground'
+                    : 'text-body hover:bg-overlay/[0.04]'
                 )}
               >
                 <CornerDownLeft className="h-3.5 w-3.5 text-muted" />
                 <span>
-                  Load <span className="font-mono font-semibold text-white">{query.trim().toUpperCase()}</span> directly
+                  Load <span className="font-mono font-semibold text-foreground">{query.trim().toUpperCase()}</span> directly
                 </span>
               </button>
             )}
@@ -225,12 +225,12 @@ function ResultRow({
       onClick={onSelect}
       className={cn(
         'flex w-full items-center gap-3 px-3.5 py-2.5 text-left transition-colors',
-        active ? 'bg-primary/15 text-white' : 'text-slate-300 hover:bg-white/[0.04]'
+        active ? 'bg-primary/15 text-foreground' : 'text-body hover:bg-overlay/[0.04]'
       )}
     >
       <span className="min-w-0 flex-1">
         <span className="flex items-center gap-2">
-          <span className="font-mono text-sm font-semibold text-white">{result.symbol}</span>
+          <span className="font-mono text-sm font-semibold text-foreground">{result.symbol}</span>
           <span className="rounded border border-border bg-surface px-1.5 py-0.5 text-[10px] font-medium text-muted">
             {result.exchange}
           </span>

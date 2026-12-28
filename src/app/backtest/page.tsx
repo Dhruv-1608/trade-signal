@@ -19,6 +19,7 @@ import {
 } from 'lucide-react';
 import { useApp } from '@/lib/context/AppContext';
 import { useMarketData } from '@/lib/hooks/useMarketData';
+import { useSymbolParam } from '@/lib/hooks/useSymbolParam';
 import { runBacktestSimulation } from '@/lib/backtest/engine';
 import {
   EquityChart,
@@ -45,8 +46,8 @@ type SortDir = 'asc' | 'desc';
 type OutcomeFilter = 'all' | 'wins' | 'losses';
 
 export default function BacktestPage() {
-  const { state, setSymbol, toast } = useApp();
-  const symbol = state.selectedSymbol;
+  const { state, toast } = useApp();
+  const { symbol, setSymbol } = useSymbolParam();
   const weights = state.weights;
   const riskConfig = state.riskConfig;
 
@@ -178,7 +179,7 @@ export default function BacktestPage() {
           type="button"
           onClick={() => toggleSort(key)}
           className={cn(
-            'inline-flex items-center gap-1 transition-colors hover:text-white',
+            'inline-flex items-center gap-1 transition-colors hover:text-foreground',
             active ? 'text-primary-light' : 'text-muted'
           )}
         >
@@ -229,7 +230,7 @@ export default function BacktestPage() {
       <div className="flex flex-wrap items-center gap-x-5 gap-y-1.5 rounded-xl border border-border bg-surface/60 px-4 py-2.5 text-[11px] text-muted">
         <span className="flex items-center gap-1.5">
           {live ? <Wifi className="h-3.5 w-3.5 text-positive" /> : <WifiOff className="h-3.5 w-3.5 text-warning" />}
-          <span className="font-medium text-slate-300">{dataset?.dataSource}</span>
+          <span className="font-medium text-body">{dataset?.dataSource}</span>
         </span>
         <span>· {candles.length} sessions</span>
         <span>· weights {Object.values(weights).map((w) => Math.round(w * 100)).join('/')}</span>
@@ -302,7 +303,7 @@ export default function BacktestPage() {
         <Card className="p-0">
           <div className="border-b border-border p-5">
             <span className="section-title">Volatility regime breakdown</span>
-            <h3 className="mt-1 text-base font-bold text-white">Performance by Regime</h3>
+            <h3 className="mt-1 text-base font-bold text-foreground">Performance by Regime</h3>
             <p className="mt-0.5 text-xs text-muted">
               Trades grouped by the ATR-percentage volatility regime at entry.
             </p>
@@ -334,7 +335,7 @@ export default function BacktestPage() {
               <ListChecks className="h-4 w-4" />
             </div>
             <div>
-              <h3 className="text-base font-bold text-white">Trade Journal Audit Trail</h3>
+              <h3 className="text-base font-bold text-foreground">Trade Journal Audit Trail</h3>
               <p className="mt-0.5 text-xs text-muted">
                 Every execution with entry/exit prices, charges and the deterministic exit reason.
               </p>
@@ -352,7 +353,7 @@ export default function BacktestPage() {
                   aria-pressed={outcomeFilter === f}
                   className={cn(
                     'rounded-md px-2.5 py-1 text-[11px] font-semibold capitalize transition-colors',
-                    outcomeFilter === f ? 'bg-primary/15 text-primary-light' : 'text-muted hover:text-white'
+                    outcomeFilter === f ? 'bg-primary/15 text-primary-light' : 'text-muted hover:text-foreground'
                   )}
                 >
                   {f}
@@ -367,7 +368,7 @@ export default function BacktestPage() {
                 value={reasonFilter}
                 onChange={(e) => setReasonFilter(e.target.value)}
                 aria-label="Filter by exit reason"
-                className="rounded-lg border border-border bg-surface px-2 py-1.5 text-[11px] text-slate-200 focus:border-primary focus:outline-none"
+                className="rounded-lg border border-border bg-surface px-2 py-1.5 text-[11px] text-body focus:border-primary focus:outline-none"
               >
                 <option value="all">All exits</option>
                 {exitReasons.map((r) => (
@@ -381,7 +382,7 @@ export default function BacktestPage() {
             <button
               type="button"
               onClick={handleExport}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-border bg-surface px-3 py-1.5 text-[11px] font-medium text-slate-300 transition-colors hover:border-border-strong hover:text-white"
+              className="inline-flex items-center gap-1.5 rounded-lg border border-border bg-surface px-3 py-1.5 text-[11px] font-medium text-body transition-colors hover:border-border-strong hover:text-foreground"
             >
               <Download className="h-3.5 w-3.5" />
               Export CSV
@@ -426,14 +427,14 @@ export default function BacktestPage() {
                 {filteredTrades.map((t) => {
                   const tone = pnlTone(t.pnl);
                   return (
-                    <tr key={t.id} className="transition-colors hover:bg-white/[0.025]">
+                    <tr key={t.id} className="transition-colors hover:bg-overlay/[0.025]">
                       <td className="py-3 px-4 font-mono text-xs text-muted">{t.id}</td>
-                      <td className="py-3 px-4 font-mono text-xs text-slate-300">{t.entryDate}</td>
-                      <td className="py-3 px-4 font-mono text-xs text-slate-300">{t.exitDate}</td>
-                      <td className="data-value py-3 px-4 text-right text-slate-300">{formatINR(t.entryPrice, 2)}</td>
-                      <td className="data-value py-3 px-4 text-right text-slate-300">{formatINR(t.exitPrice, 2)}</td>
-                      <td className="data-value py-3 px-4 text-right text-slate-300">{t.shares}</td>
-                      <td className="data-value py-3 px-4 text-right text-slate-400">{t.holdingDays ?? '—'}</td>
+                      <td className="py-3 px-4 font-mono text-xs text-body">{t.entryDate}</td>
+                      <td className="py-3 px-4 font-mono text-xs text-body">{t.exitDate}</td>
+                      <td className="data-value py-3 px-4 text-right text-body">{formatINR(t.entryPrice, 2)}</td>
+                      <td className="data-value py-3 px-4 text-right text-body">{formatINR(t.exitPrice, 2)}</td>
+                      <td className="data-value py-3 px-4 text-right text-body">{t.shares}</td>
+                      <td className="data-value py-3 px-4 text-right text-body">{t.holdingDays ?? '—'}</td>
                       <td className={cn('data-value py-3 px-4 text-right font-bold', toneText[tone])}>
                         {t.pnl >= 0 ? '+' : ''}
                         {formatINR(t.pnl, 0)}
@@ -442,7 +443,7 @@ export default function BacktestPage() {
                         <Badge tone={tone}>{formatPct(t.netReturnPct)}</Badge>
                       </td>
                       <td className="py-3 px-4">
-                        <span className="inline-flex items-center gap-1.5 rounded-md border border-border bg-surface px-2 py-1 text-[11px] font-medium text-slate-300">
+                        <span className="inline-flex items-center gap-1.5 rounded-md border border-border bg-surface px-2 py-1 text-[11px] font-medium text-body">
                           {t.exitReason}
                         </span>
                       </td>

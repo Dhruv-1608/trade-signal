@@ -19,6 +19,7 @@ import {
 } from 'lucide-react';
 import { useApp } from '@/lib/context/AppContext';
 import { useMarketData } from '@/lib/hooks/useMarketData';
+import { useSymbolParam } from '@/lib/hooks/useSymbolParam';
 import { useScan } from '@/lib/hooks/useScan';
 import { useCompositeHistory } from '@/lib/hooks/useCompositeHistory';
 import { getUniverse, getUniverseEntry } from '@/lib/market/universe';
@@ -75,8 +76,8 @@ const DECISION_ACCENT: Record<Tone, string> = {
 };
 
 export default function DashboardPage() {
-  const { state, setSymbol, setWeights, resetWeights, toast } = useApp();
-  const symbol = state.selectedSymbol;
+  const { state, setWeights, resetWeights, toast } = useApp();
+  const { symbol, setSymbol } = useSymbolParam();
   const weights = state.weights;
 
   const entry = getUniverseEntry(symbol);
@@ -239,7 +240,7 @@ export default function DashboardPage() {
           ) : (
             <WifiOff className="h-3.5 w-3.5 text-warning" />
           )}
-          <span className="font-medium text-slate-300">{dataset?.dataSource}</span>
+          <span className="font-medium text-body">{dataset?.dataSource}</span>
         </span>
         {cached && <span>· served from cache</span>}
         <span>· {dataset?.adjustmentMethodology}</span>
@@ -325,6 +326,10 @@ export default function DashboardPage() {
               <span className="section-title">Trading Decision</span>
               <CircleDot className={cn('h-4 w-4', toneText[decisionTone])} />
             </div>
+            {/* Announce decision changes to screen readers. */}
+            <span className="sr-only" role="status" aria-live="polite" aria-atomic="true">
+              {`${symbol} decision: ${snapshot.decision.decision}, composite score ${snapshot.compositeScore} of 100, portfolio state ${snapshot.decision.state}.`}
+            </span>
             <div className="mt-4">
               <div
                 className={cn(
@@ -336,17 +341,17 @@ export default function DashboardPage() {
               </div>
               <div className="mt-3 flex flex-wrap items-center gap-2 text-xs text-muted">
                 <span className="rounded-md border border-border bg-background/60 px-2 py-1">
-                  State: <span className="font-semibold text-white">{snapshot.decision.state}</span>
+                  State: <span className="font-semibold text-foreground">{snapshot.decision.state}</span>
                 </span>
                 <span className="rounded-md border border-border bg-background/60 px-2 py-1">
                   Score:{' '}
-                  <span className="data-value font-semibold text-white">
+                  <span className="data-value font-semibold text-foreground">
                     {snapshot.compositeScore}
                   </span>
                 </span>
               </div>
             </div>
-            <p className="mt-4 border-t border-border/70 pt-4 text-xs leading-relaxed text-slate-300">
+            <p className="mt-4 border-t border-border/70 pt-4 text-xs leading-relaxed text-body">
               {snapshot.decision.explanation}
             </p>
           </div>
@@ -382,7 +387,7 @@ export default function DashboardPage() {
                   )}
                 </div>
                 <div>
-                  <div className="text-sm font-bold text-white">
+                  <div className="text-sm font-bold text-foreground">
                     {snapshot.riskStatus.allowedToTrade
                       ? 'Risk checks passed'
                       : 'Risk limit active'}
@@ -396,7 +401,7 @@ export default function DashboardPage() {
                     <span className="block text-[10px] uppercase tracking-wider text-muted">
                       Shares
                     </span>
-                    <span className="data-value mt-0.5 block text-sm font-bold text-white">
+                    <span className="data-value mt-0.5 block text-sm font-bold text-foreground">
                       {snapshot.riskStatus.positionSize}
                     </span>
                   </div>
@@ -433,7 +438,7 @@ export default function DashboardPage() {
                 </Badge>
               </div>
               <div className="mt-2.5 flex items-baseline justify-between gap-3">
-                <span className="data-value text-2xl font-extrabold text-white">
+                <span className="data-value text-2xl font-extrabold text-foreground">
                   {formatINR(snapshot.latestClose, 2)}
                 </span>
                 <span className="text-[11px] text-muted">

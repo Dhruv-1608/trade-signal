@@ -50,7 +50,7 @@ export async function GET(request: NextRequest) {
   }
 
   try {
-    const { dataset, live, cached, resolved } = await getMarketDataset(symbol, range);
+    const { dataset, live, cached, stale, resolved } = await getMarketDataset(symbol, range);
     return NextResponse.json(
       {
         dataset,
@@ -58,6 +58,7 @@ export async function GET(request: NextRequest) {
         meta: {
           live,
           cached,
+          stale: stale === true,
           fetchedAt: new Date().toISOString(),
           candles: dataset.candles.length,
         },

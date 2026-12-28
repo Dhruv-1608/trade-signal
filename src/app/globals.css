@@ -2,16 +2,97 @@
 @tailwind components;
 @tailwind utilities;
 
-:root {
-  --background: #070b14;
-  --surface: #0b1220;
-  --card: #0f172a;
-  --border: #1e293b;
-  --primary: #3b82f6;
-  --accent: #22d3ee;
-  --positive: #10b981;
-  --negative: #f43f5e;
-  --muted: #94a3b8;
+/* -------------------------------------------------------------------------- */
+/*  Theme tokens                                                              */
+/*  Stored as RGB triplets so Tailwind opacity modifiers (bg-card/80) work.   */
+/* -------------------------------------------------------------------------- */
+
+:root,
+[data-theme="dark"] {
+  --c-background: 7 11 20;
+  --c-surface: 11 18 32;
+  --c-card: 15 23 42;
+  --c-raised: 20 31 53;
+  --c-border: 30 41 59;
+  --c-border-strong: 43 58 82;
+  --c-foreground: 255 255 255;
+  --c-body: 203 213 225;
+  --c-muted: 148 163 184;
+  --c-overlay: 255 255 255;
+  --c-shadow: 0 0 0;
+  --c-primary: 59 130 246;
+  --c-primary-light: 96 165 250;
+  --c-primary-dark: 37 99 235;
+  --c-accent: 34 211 238;
+  --c-positive: 16 185 129;
+  --c-negative: 244 63 94;
+  --c-warning: 245 158 11;
+
+  --grid-line: rgba(148, 163, 184, 0.07);
+  --ambient-a: rgba(59, 130, 246, 0.12);
+  --ambient-b: rgba(34, 211, 238, 0.08);
+  --scrollbar-thumb: #1e293b;
+  --scrollbar-thumb-hover: #334155;
+
+  color-scheme: dark;
+}
+
+[data-theme="light"] {
+  --c-background: 248 250 252;
+  --c-surface: 255 255 255;
+  --c-card: 255 255 255;
+  --c-raised: 241 245 249;
+  --c-border: 226 232 240;
+  --c-border-strong: 203 213 225;
+  --c-foreground: 15 23 42;
+  --c-body: 51 65 85;
+  --c-muted: 100 116 139;
+  --c-overlay: 15 23 42;
+  --c-shadow: 71 85 105;
+  --c-primary: 37 99 235;
+  --c-primary-light: 59 130 246;
+  --c-primary-dark: 29 78 216;
+  --c-accent: 8 145 178;
+  --c-positive: 5 150 105;
+  --c-negative: 225 29 72;
+  --c-warning: 217 119 6;
+
+  --grid-line: rgba(100, 116, 139, 0.12);
+  --ambient-a: rgba(59, 130, 246, 0.07);
+  --ambient-b: rgba(34, 211, 238, 0.05);
+  --scrollbar-thumb: #cbd5e1;
+  --scrollbar-thumb-hover: #94a3b8;
+
+  color-scheme: light;
+}
+
+[data-theme="high-contrast"] {
+  --c-background: 0 0 0;
+  --c-surface: 9 9 11;
+  --c-card: 9 9 11;
+  --c-raised: 24 24 27;
+  --c-border: 63 63 70;
+  --c-border-strong: 113 113 122;
+  --c-foreground: 255 255 255;
+  --c-body: 244 244 245;
+  --c-muted: 212 212 216;
+  --c-overlay: 255 255 255;
+  --c-shadow: 0 0 0;
+  --c-primary: 56 189 248;
+  --c-primary-light: 125 211 252;
+  --c-primary-dark: 14 165 233;
+  --c-accent: 34 211 238;
+  --c-positive: 74 222 128;
+  --c-negative: 251 113 133;
+  --c-warning: 251 191 36;
+
+  --grid-line: rgba(255, 255, 255, 0.14);
+  --ambient-a: rgba(56, 189, 248, 0.14);
+  --ambient-b: rgba(34, 211, 238, 0.1);
+  --scrollbar-thumb: #52525b;
+  --scrollbar-thumb-hover: #a1a1aa;
+
+  color-scheme: dark;
 }
 
 @layer base {
@@ -20,22 +101,23 @@
   }
 
   body {
-    @apply bg-background text-slate-100 min-h-screen antialiased;
+    @apply bg-background text-foreground min-h-screen antialiased;
     font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont,
       "Segoe UI", Roboto, sans-serif;
     background-image:
-      radial-gradient(1200px 600px at 15% -10%, rgba(59, 130, 246, 0.12), transparent 60%),
-      radial-gradient(900px 500px at 85% 0%, rgba(34, 211, 238, 0.08), transparent 55%);
+      radial-gradient(1200px 600px at 15% -10%, var(--ambient-a), transparent 60%),
+      radial-gradient(900px 500px at 85% 0%, var(--ambient-b), transparent 55%);
     background-attachment: fixed;
+    transition: background-color 200ms ease, color 200ms ease;
   }
 
   ::selection {
-    background: rgba(59, 130, 246, 0.35);
-    color: #ffffff;
+    background: rgb(var(--c-primary) / 0.35);
+    color: rgb(var(--c-foreground));
   }
 
   :focus-visible {
-    outline: 2px solid rgba(96, 165, 250, 0.75);
+    outline: 2px solid rgb(var(--c-primary-light) / 0.8);
     outline-offset: 2px;
     border-radius: 6px;
   }
@@ -49,12 +131,12 @@
     background: transparent;
   }
   ::-webkit-scrollbar-thumb {
-    background: #1e293b;
+    background: var(--scrollbar-thumb);
     border-radius: 999px;
-    border: 2px solid #070b14;
+    border: 2px solid rgb(var(--c-background));
   }
   ::-webkit-scrollbar-thumb:hover {
-    background: #334155;
+    background: var(--scrollbar-thumb-hover);
   }
 }
 
@@ -74,7 +156,7 @@
   }
 
   .glass {
-    @apply border border-white/10 bg-white/[0.03] backdrop-blur-xl;
+    @apply border border-overlay/10 bg-overlay/[0.03] backdrop-blur-xl;
   }
 
   .section-title {
@@ -90,6 +172,10 @@
     background-image: linear-gradient(120deg, #93c5fd 0%, #22d3ee 55%, #34d399 100%);
   }
 
+  [data-theme="light"] .text-gradient {
+    background-image: linear-gradient(120deg, #1d4ed8 0%, #0891b2 55%, #059669 100%);
+  }
+
   /* Buttons */
   .btn {
     @apply inline-flex items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold transition-all duration-200 disabled:cursor-not-allowed disabled:opacity-50;
@@ -98,10 +184,10 @@
     @apply btn bg-primary text-white shadow-lg shadow-primary/25 hover:bg-primary-light active:scale-[0.98];
   }
   .btn-secondary {
-    @apply btn border border-border bg-card text-slate-200 hover:border-border-strong hover:bg-raised active:scale-[0.98];
+    @apply btn border border-border bg-card text-body hover:border-border-strong hover:bg-raised active:scale-[0.98];
   }
   .btn-ghost {
-    @apply btn text-muted hover:bg-card hover:text-white;
+    @apply btn text-muted hover:bg-card hover:text-foreground;
   }
 
   .chip {
@@ -109,15 +195,15 @@
   }
 
   .input-select {
-    @apply rounded-xl border border-border bg-surface px-3.5 py-2.5 text-sm font-medium text-white shadow-sm transition-colors hover:border-border-strong focus:border-primary focus:outline-none;
+    @apply rounded-xl border border-border bg-surface px-3.5 py-2.5 text-sm font-medium text-foreground shadow-sm transition-colors hover:border-border-strong focus:border-primary focus:outline-none;
   }
 }
 
 @layer utilities {
   .grid-pattern {
     background-image:
-      linear-gradient(to right, rgba(148, 163, 184, 0.07) 1px, transparent 1px),
-      linear-gradient(to bottom, rgba(148, 163, 184, 0.07) 1px, transparent 1px);
+      linear-gradient(to right, var(--grid-line) 1px, transparent 1px),
+      linear-gradient(to bottom, var(--grid-line) 1px, transparent 1px);
     background-size: 44px 44px;
     mask-image: radial-gradient(ellipse 80% 60% at 50% 0%, black 40%, transparent 100%);
     -webkit-mask-image: radial-gradient(ellipse 80% 60% at 50% 0%, black 40%, transparent 100%);

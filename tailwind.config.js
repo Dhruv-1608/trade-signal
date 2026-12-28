@@ -1,27 +1,39 @@
 /** @type {import('tailwindcss').Config} */
+
+/**
+ * Colour tokens are driven by CSS variables (see `src/app/globals.css`) so the
+ * same class names work across the dark, light and high-contrast themes.
+ * The `rgb(var(--x) / <alpha-value>)` form keeps Tailwind opacity modifiers
+ * (e.g. `bg-card/80`) working.
+ */
+const token = (name) => `rgb(var(--c-${name}) / <alpha-value>)`;
+
 module.exports = {
-  content: [
-    "./src/**/*.{js,ts,jsx,tsx,mdx}",
-  ],
+  content: ["./src/**/*.{js,ts,jsx,tsx,mdx}"],
+  darkMode: ["class", '[data-theme="dark"]'],
   theme: {
     extend: {
       colors: {
-        background: "#070b14",
-        surface: "#0b1220",
-        card: "#0f172a",
-        raised: "#141f35",
-        border: "#1e293b",
-        "border-strong": "#2b3a52",
+        background: token("background"),
+        surface: token("surface"),
+        card: token("card"),
+        raised: token("raised"),
+        border: token("border"),
+        "border-strong": token("border-strong"),
+        foreground: token("foreground"),
+        body: token("body"),
+        muted: token("muted"),
+        /** Subtle overlay colour: white in dark themes, dark in light. */
+        overlay: token("overlay"),
         primary: {
-          DEFAULT: "#3b82f6",
-          light: "#60a5fa",
-          dark: "#2563eb",
+          DEFAULT: token("primary"),
+          light: token("primary-light"),
+          dark: token("primary-dark"),
         },
-        accent: "#22d3ee",
-        positive: "#10b981",
-        negative: "#f43f5e",
-        warning: "#f59e0b",
-        muted: "#94a3b8",
+        accent: token("accent"),
+        positive: token("positive"),
+        negative: token("negative"),
+        warning: token("warning"),
       },
       fontFamily: {
         sans: [
@@ -44,16 +56,17 @@ module.exports = {
         ],
       },
       boxShadow: {
-        card: "0 1px 0 0 rgba(255,255,255,0.03) inset, 0 20px 40px -24px rgba(0,0,0,0.8)",
-        glow: "0 0 0 1px rgba(59,130,246,0.25), 0 12px 40px -12px rgba(59,130,246,0.45)",
-        "glow-positive": "0 12px 40px -16px rgba(16,185,129,0.55)",
-        "glow-negative": "0 12px 40px -16px rgba(244,63,94,0.55)",
+        card:
+          "0 1px 0 0 rgb(var(--c-overlay) / 0.03) inset, 0 20px 40px -24px rgb(var(--c-shadow) / 0.8)",
+        glow: "0 0 0 1px rgb(var(--c-primary) / 0.25), 0 12px 40px -12px rgb(var(--c-primary) / 0.45)",
+        "glow-positive": "0 12px 40px -16px rgb(var(--c-positive) / 0.55)",
+        "glow-negative": "0 12px 40px -16px rgb(var(--c-negative) / 0.55)",
       },
       backgroundImage: {
         "grid-fade":
-          "radial-gradient(circle at 50% 0%, rgba(59,130,246,0.14), transparent 55%)",
+          "radial-gradient(circle at 50% 0%, rgb(var(--c-primary) / 0.14), transparent 55%)",
         "card-sheen":
-          "linear-gradient(140deg, rgba(255,255,255,0.05) 0%, rgba(255,255,255,0) 45%)",
+          "linear-gradient(140deg, rgb(var(--c-overlay) / 0.05) 0%, rgb(var(--c-overlay) / 0) 45%)",
         "brand-gradient": "linear-gradient(135deg, #3b82f6 0%, #22d3ee 100%)",
       },
       keyframes: {

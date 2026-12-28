@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useMemo } from 'react';
+import { useChartPalette } from '@/lib/hooks/useChartPalette';
 import { cn } from '@/lib/utils';
 
 interface SparklineProps {
@@ -13,12 +14,6 @@ interface SparklineProps {
   ariaLabel?: string;
 }
 
-const TONE_COLOR = {
-  positive: '#10b981',
-  negative: '#f43f5e',
-  primary: '#3b82f6',
-} as const;
-
 /** Lightweight dependency-free sparkline rendered as an inline SVG. */
 export function Sparkline({
   values,
@@ -29,6 +24,10 @@ export function Sparkline({
   className,
   ariaLabel,
 }: SparklineProps) {
+  const palette = useChartPalette();
+
+  const color = tone === 'positive' ? palette.positive : tone === 'negative' ? palette.negative : palette.primary;
+
   const path = useMemo(() => {
     if (values.length < 2) return '';
     const min = Math.min(...values);
@@ -60,7 +59,7 @@ export function Sparkline({
       <path
         d={path}
         fill="none"
-        stroke={TONE_COLOR[tone]}
+        stroke={color}
         strokeWidth={strokeWidth}
         strokeLinecap="round"
         strokeLinejoin="round"

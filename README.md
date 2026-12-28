@@ -39,6 +39,20 @@ TradeSignal provides a transparent, explainable, quantitative framework for eval
 
 ---
 
+## 🎨 Theming & Navigation
+
+- **Three themes** — Dark, Light and High contrast, driven entirely by CSS variables in
+  [`src/app/globals.css`](src/app/globals.css) and toggled from the navbar. The selection is
+  persisted and applied before first paint (no flash).
+- **Theme-aware charts** — Recharts/SVG charts read their colours from `useChartPalette()`.
+- **Shareable URLs** — the active symbol is synced with `?symbol=` on every page, e.g.
+  `/dashboard?symbol=INFY`.
+- **Command palette** — `⌘K` / `Ctrl+K` searches companies and pages, with a focus trap for
+  keyboard users.
+- **Component showcase** — `/components` documents the design tokens and every UI primitive.
+
+---
+
 ## 🔍 Dynamic Symbol Search
 
 You no longer pick from a fixed list. Type **any** company name or ticker into the search box on

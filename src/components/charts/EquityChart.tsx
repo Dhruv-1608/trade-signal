@@ -14,6 +14,7 @@ import {
   YAxis,
 } from 'recharts';
 import { EquityCurvePoint } from '@/lib/backtest/engine';
+import { useChartPalette } from '@/lib/hooks/useChartPalette';
 import { cn, formatCompact, formatINR, formatPct } from '@/lib/utils';
 
 interface EquityChartProps {
@@ -22,6 +23,7 @@ interface EquityChartProps {
 }
 
 export function EquityChart({ equityCurve, initialCapital }: EquityChartProps) {
+  const palette = useChartPalette();
   const data = useMemo(
     () =>
       equityCurve.map((p) => ({
@@ -39,13 +41,13 @@ export function EquityChart({ equityCurve, initialCapital }: EquityChartProps) {
       <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
         <div>
           <span className="section-title">Performance</span>
-          <h3 className="mt-1 text-base font-bold text-white">Equity Curve vs. Buy & Hold</h3>
+          <h3 className="mt-1 text-base font-bold text-foreground">Equity Curve vs. Buy & Hold</h3>
           <p className="mt-0.5 text-xs text-muted">
             Mark-to-market portfolio value compared with a passive benchmark from{' '}
             {formatINR(initialCapital)} starting capital.
           </p>
         </div>
-        <ChartLegend swatch="#3b82f6" label="Strategy equity" secondary="#64748b" secondaryLabel="Buy & hold" />
+        <ChartLegend swatch={palette.primary} label="Strategy equity" secondary={palette.neutral} secondaryLabel="Buy & hold" />
       </div>
 
       <div className="mt-5 h-[320px] w-full">
@@ -53,22 +55,22 @@ export function EquityChart({ equityCurve, initialCapital }: EquityChartProps) {
           <AreaChart data={data} margin={{ top: 8, right: 12, left: 0, bottom: 0 }}>
             <defs>
               <linearGradient id="equityFill" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="0%" stopColor="#3b82f6" stopOpacity={0.35} />
-                <stop offset="100%" stopColor="#3b82f6" stopOpacity={0} />
+                <stop offset="0%" stopColor={palette.areaFrom} stopOpacity={0.35} />
+                <stop offset="100%" stopColor={palette.areaTo} stopOpacity={0} />
               </linearGradient>
             </defs>
-            <CartesianGrid strokeDasharray="4 4" stroke="#1e293b" vertical={false} />
+            <CartesianGrid strokeDasharray="4 4" stroke={palette.grid} vertical={false} />
             <XAxis
               dataKey="shortDate"
-              stroke="#64748b"
+              stroke={palette.axis}
               fontSize={11}
               tickLine={false}
-              axisLine={{ stroke: '#1e293b' }}
+              axisLine={{ stroke: palette.axisLine }}
               minTickGap={50}
               tickMargin={10}
             />
             <YAxis
-              stroke="#64748b"
+              stroke={palette.axis}
               fontSize={11}
               tickLine={false}
               axisLine={false}
@@ -76,13 +78,13 @@ export function EquityChart({ equityCurve, initialCapital }: EquityChartProps) {
               tickFormatter={(v: number) => formatCompact(v)}
             />
             <Tooltip
-              cursor={{ stroke: '#334155', strokeDasharray: '4 4' }}
+              cursor={{ stroke: palette.cursor, strokeDasharray: '4 4' }}
               content={({ active, payload, label }) => {
                 if (!active || !payload || payload.length === 0) return null;
                 const p = payload[0].payload;
                 return (
                   <div className="min-w-[170px] rounded-xl border border-border-strong bg-card/95 p-3 text-xs shadow-2xl backdrop-blur">
-                    <p className="mb-1.5 font-mono text-[11px] font-semibold text-slate-300">
+                    <p className="mb-1.5 font-mono text-[11px] font-semibold text-body">
                       {label}
                     </p>
                     <p className="font-mono font-bold text-primary-light">
@@ -96,7 +98,7 @@ export function EquityChart({ equityCurve, initialCapital }: EquityChartProps) {
             <Area
               type="monotone"
               dataKey="benchmark"
-              stroke="#64748b"
+              stroke={palette.neutral}
               strokeWidth={1.5}
               strokeDasharray="5 5"
               fill="transparent"
@@ -106,11 +108,11 @@ export function EquityChart({ equityCurve, initialCapital }: EquityChartProps) {
             <Area
               type="monotone"
               dataKey="equity"
-              stroke="#3b82f6"
+              stroke={palette.primary}
               strokeWidth={2.2}
               fill="url(#equityFill)"
               dot={false}
-              activeDot={{ r: 4, fill: '#60a5fa', stroke: '#0b1220', strokeWidth: 2 }}
+              activeDot={{ r: 4, fill: palette.primarySoft, stroke: palette.tooltipBg, strokeWidth: 2 }}
             />
           </AreaChart>
         </ResponsiveContainer>
@@ -132,19 +134,25 @@ export function EquityChart({ equityCurve, initialCapital }: EquityChartProps) {
                 formatter={(value: number) => [`${value.toFixed(2)}%`, 'Drawdown']}
                 labelFormatter={(label) => `Date ${label}`}
                 contentStyle={{
-                  background: '#0f172a',
-                  border: '1px solid #2b3a52',
+                  background: palette.tooltipBg,
+                  border: `1px solid ${palette.tooltipBorder}`,
                   borderRadius: 12,
                   fontSize: 12,
                 }}
-                labelStyle={{ color: '#94a3b8' }}
-                itemStyle={{ color: '#f43f5e' }}
+                labelStyle={{ color: palette.tooltipMuted }}
+                itemStyle={{ color: palette.negative }}
               />
               <Bar dataKey="drawdown" isAnimationActive={false}>
                 {data.map((d, i) => (
                   <Cell
                     key={i}
-                    fill={d.drawdown <= -8 ? '#f43f5e' : d.drawdown <= -4 ? '#f59e0b' : '#475569'}
+                    fill={
+                      d.drawdown <= -8
+                        ? palette.negative
+                        : d.drawdown <= -4
+                        ? palette.warning
+                        : palette.neutral
+                    }
                     fillOpacity={0.85}
                   />
                 ))}
@@ -169,7 +177,7 @@ function ChartLegend({
   secondaryLabel?: string;
 }) {
   return (
-    <div className="flex items-center gap-4 text-[11px] font-medium text-slate-300">
+    <div className="flex items-center gap-4 text-[11px] font-medium text-body">
       <span className="flex items-center gap-1.5">
         <span className="h-2 w-2 rounded-full" style={{ backgroundColor: swatch }} />
         {label}
@@ -195,6 +203,7 @@ interface MonthlyReturnsProps {
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
 export function MonthlyReturnsHeatmap({ monthlyReturns }: MonthlyReturnsProps) {
+  const palette = useChartPalette();
   const years = useMemo(() => {
     const set = new Set<string>();
     Object.keys(monthlyReturns).forEach((k) => set.add(k.slice(0, 4)));
@@ -213,12 +222,12 @@ export function MonthlyReturnsHeatmap({ monthlyReturns }: MonthlyReturnsProps) {
       <div className="flex flex-col gap-1 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <span className="section-title">Seasonality</span>
-          <h3 className="mt-1 text-base font-bold text-white">Monthly Returns</h3>
+          <h3 className="mt-1 text-base font-bold text-foreground">Monthly Returns</h3>
         </div>
         <div className="flex items-center gap-1.5 text-[11px] text-muted">
           <span>Loss</span>
           <span className="h-2.5 w-6 rounded-sm bg-negative/50" />
-          <span className="h-2.5 w-6 rounded-sm bg-white/[0.06]" />
+          <span className="h-2.5 w-6 rounded-sm bg-overlay/[0.06]" />
           <span className="h-2.5 w-6 rounded-sm bg-positive/50" />
           <span>Gain</span>
         </div>
@@ -240,7 +249,7 @@ export function MonthlyReturnsHeatmap({ monthlyReturns }: MonthlyReturnsProps) {
           {/* Year rows */}
           {years.map((year) => (
             <React.Fragment key={year}>
-              <div className="flex items-center pr-2 text-xs font-semibold text-slate-300">
+              <div className="flex items-center pr-2 text-xs font-semibold text-body">
                 {year}
               </div>
               {MONTHS.map((_, idx) => {
@@ -265,7 +274,7 @@ export function MonthlyReturnsHeatmap({ monthlyReturns }: MonthlyReturnsProps) {
                       backgroundColor: isPos
                         ? `rgba(16,185,129,${0.12 + intensity * 0.65})`
                         : `rgba(244,63,94,${0.12 + intensity * 0.65})`,
-                      color: value === 0 ? '#94a3b8' : isPos ? '#a7f3d0' : '#fecdd3',
+                      color: value === 0 ? palette.tooltipMuted : '#ffffff',
                     }}
                   >
                     {value.toFixed(1)}
@@ -289,6 +298,7 @@ interface TradeDistributionProps {
 }
 
 export function TradeDistribution({ trades }: TradeDistributionProps) {
+  const palette = useChartPalette();
   const buckets = useMemo(() => {
     const defs = [
       { label: '< -5%', min: -Infinity, max: -5 },
@@ -311,7 +321,7 @@ export function TradeDistribution({ trades }: TradeDistributionProps) {
     <div className="card overflow-hidden p-5 sm:p-6">
       <div>
         <span className="section-title">Outcome profile</span>
-        <h3 className="mt-1 text-base font-bold text-white">Trade Return Distribution</h3>
+        <h3 className="mt-1 text-base font-bold text-foreground">Trade Return Distribution</h3>
       </div>
 
       {!hasData ? (
@@ -320,28 +330,28 @@ export function TradeDistribution({ trades }: TradeDistributionProps) {
         <div className="mt-4 h-[220px] w-full">
           <ResponsiveContainer width="100%" height="100%">
             <BarChart data={buckets} margin={{ top: 8, right: 8, left: -18, bottom: 0 }}>
-              <CartesianGrid strokeDasharray="4 4" stroke="#1e293b" vertical={false} />
+              <CartesianGrid strokeDasharray="4 4" stroke={palette.grid} vertical={false} />
               <XAxis
                 dataKey="label"
-                stroke="#64748b"
+                stroke={palette.axis}
                 fontSize={10}
                 tickLine={false}
-                axisLine={{ stroke: '#1e293b' }}
+                axisLine={{ stroke: palette.axisLine }}
               />
-              <YAxis stroke="#64748b" fontSize={11} tickLine={false} axisLine={false} allowDecimals={false} />
+              <YAxis stroke={palette.axis} fontSize={11} tickLine={false} axisLine={false} allowDecimals={false} />
               <Tooltip
                 cursor={{ fill: 'rgba(148,163,184,0.06)' }}
                 contentStyle={{
-                  background: '#0f172a',
-                  border: '1px solid #2b3a52',
+                  background: palette.tooltipBg,
+                  border: `1px solid ${palette.tooltipBorder}`,
                   borderRadius: 12,
                   fontSize: 12,
                 }}
-                labelStyle={{ color: '#94a3b8' }}
+                labelStyle={{ color: palette.tooltipMuted }}
               />
               <Bar dataKey="count" radius={[6, 6, 0, 0]} isAnimationActive={false}>
                 {buckets.map((b, i) => (
-                  <Cell key={i} fill={b.positive ? '#10b981' : '#f43f5e'} fillOpacity={0.8} />
+                  <Cell key={i} fill={b.positive ? palette.positive : palette.negative} fillOpacity={0.8} />
                 ))}
               </Bar>
             </BarChart>

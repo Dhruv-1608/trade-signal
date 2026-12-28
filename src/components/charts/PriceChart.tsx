@@ -4,6 +4,7 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { OHLCV } from '@/lib/types/market';
 import { TradeRecord } from '@/lib/backtest/engine';
 import { calculateEMA, calculateSMA } from '@/lib/market/indicators';
+import { useChartPalette } from '@/lib/hooks/useChartPalette';
 import { formatCompact, formatINR, cn } from '@/lib/utils';
 
 /* -------------------------------------------------------------------------- */
@@ -47,11 +48,18 @@ const MARGIN = { top: 14, right: 16, bottom: 26, left: 58 };
 const VOLUME_HEIGHT = 62;
 const VOLUME_GAP = 12;
 
-const OVERLAY_META = [
-  { key: 'ema20', label: 'EMA 20', color: '#60a5fa' },
-  { key: 'ema50', label: 'EMA 50', color: '#f59e0b' },
-  { key: 'sma200', label: 'SMA 200', color: '#a78bfa' },
+const OVERLAY_KEYS = [
+  { key: 'ema20', label: 'EMA 20', slot: 'ema20' },
+  { key: 'ema50', label: 'EMA 50', slot: 'ema50' },
+  { key: 'sma200', label: 'SMA 200', slot: 'sma200' },
 ] as const;
+
+/** Overlay colours derived from the active theme palette. */
+function overlayColor(palette: ReturnType<typeof useChartPalette>, slot: 'ema20' | 'ema50' | 'sma200') {
+  if (slot === 'ema20') return palette.primarySoft;
+  if (slot === 'ema50') return palette.warning;
+  return palette.neutral;
+}
 
 /* -------------------------------------------------------------------------- */
 /*  Responsive size hook                                                      */
@@ -92,6 +100,7 @@ export function PriceChart({
 }: PriceChartProps) {
   const { ref, width: containerWidth } = useElementWidth<HTMLDivElement>();
   const [hoverIndex, setHoverIndex] = useState<number | null>(null);
+  const palette = useChartPalette();
 
   const height = showVolume ? 420 : 344;
 
@@ -266,8 +275,8 @@ export function PriceChart({
         >
           <defs>
             <linearGradient id="priceAreaFill" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0%" stopColor="#3b82f6" stopOpacity={0.3} />
-              <stop offset="100%" stopColor="#3b82f6" stopOpacity={0} />
+              <stop offset="0%" stopColor={palette.areaFrom} stopOpacity={0.3} />
+              <stop offset="100%" stopColor={palette.areaTo} stopOpacity={0} />
             </linearGradient>
           </defs>
 
@@ -279,7 +288,7 @@ export function PriceChart({
                 x2={MARGIN.left + plotWidth}
                 y1={tick.y}
                 y2={tick.y}
-                stroke="#1e293b"
+                stroke={palette.grid}
                 strokeWidth={1}
                 strokeDasharray="4 4"
               />
@@ -288,7 +297,7 @@ export function PriceChart({
                 y={tick.y + 3.5}
                 textAnchor="end"
                 fontSize={10.5}
-                fill="#64748b"
+                fill={palette.axis}
                 fontFamily="ui-monospace, SFMono-Regular, Menlo, monospace"
               >
                 {formatCompact(tick.value)}
@@ -304,7 +313,7 @@ export function PriceChart({
               y={height - 8}
               textAnchor="middle"
               fontSize={10.5}
-              fill="#64748b"
+              fill={palette.axis}
               fontFamily="ui-monospace, SFMono-Regular, Menlo, monospace"
             >
               {tick.label}
@@ -323,7 +332,7 @@ export function PriceChart({
                     y={volumeBaseY - h}
                     width={Math.max(1.2, candleWidth)}
                     height={h}
-                    fill={r.up ? '#10b981' : '#f43f5e'}
+                    fill={r.up ? palette.positive : palette.negative}
                     fillOpacity={0.45}
                   />
                 );
@@ -333,9 +342,15 @@ export function PriceChart({
                 x2={MARGIN.left + plotWidth}
                 y1={volumeBaseY}
                 y2={volumeBaseY}
-                stroke="#1e293b"
+                stroke={palette.grid}
               />
-              <text x={MARGIN.left - 8} y={volumeBaseY - VOLUME_HEIGHT + 10} textAnchor="end" fontSize={9.5} fill="#475569">
+              <text
+                x={MARGIN.left - 8}
+                y={volumeBaseY - VOLUME_HEIGHT + 10}
+                textAnchor="end"
+                fontSize={9.5}
+                fill={palette.axis}
+              >
                 VOL
               </text>
             </g>
@@ -345,7 +360,7 @@ export function PriceChart({
           {mode === 'line' && (
             <>
               <path d={areaPath} fill="url(#priceAreaFill)" />
-              <path d={closePath} fill="none" stroke="#3b82f6" strokeWidth={2} strokeLinejoin="round" />
+              <path d={closePath} fill="none" stroke={palette.primary} strokeWidth={2} strokeLinejoin="round" />
             </>
           )}
 
@@ -358,7 +373,7 @@ export function PriceChart({
               const yClose = yOf(r.close);
               const bodyTop = Math.min(yOpen, yClose);
               const bodyHeight = Math.max(1, Math.abs(yClose - yOpen));
-              const color = r.up ? '#10b981' : '#f43f5e';
+              const color = r.up ? palette.positive : palette.negative;
               return (
                 <g key={i}>
                   <line x1={cx} x2={cx} y1={yHigh} y2={yLow} stroke={color} strokeWidth={Math.max(1, candleWidth * 0.16)} strokeOpacity={0.85} />
@@ -375,13 +390,13 @@ export function PriceChart({
             })}
 
           {/* Indicator overlays */}
-          {OVERLAY_META.map((o) =>
+          {OVERLAY_KEYS.map((o) =>
             overlays[o.key] ? (
               <path
                 key={o.key}
                 d={linePath(o.key)}
                 fill="none"
-                stroke={o.color}
+                stroke={overlayColor(palette, o.slot)}
                 strokeWidth={1.4}
                 strokeLinejoin="round"
                 strokeOpacity={0.9}
@@ -399,9 +414,9 @@ export function PriceChart({
                 <polygon
                   key={`e-${r.date}`}
                   points={`${cx},${cy - 8} ${cx - 5},${cy + 4} ${cx + 5},${cy + 4}`}
-                  fill="#10b981"
-                  stroke="#022c22"
-                  strokeWidth={1}
+                  fill={palette.positive}
+                  stroke={palette.tooltipBg}
+                  strokeWidth={1.2}
                 />
               );
             }
@@ -411,9 +426,9 @@ export function PriceChart({
                 <polygon
                   key={`x-${r.date}`}
                   points={`${cx},${cy + 8} ${cx - 5},${cy - 4} ${cx + 5},${cy - 4}`}
-                  fill="#f43f5e"
-                  stroke="#4c0519"
-                  strokeWidth={1}
+                  fill={palette.negative}
+                  stroke={palette.tooltipBg}
+                  strokeWidth={1.2}
                 />
               );
             }
@@ -428,7 +443,7 @@ export function PriceChart({
                 x2={xOf(hoverIndex)}
                 y1={MARGIN.top}
                 y2={volumeBaseY}
-                stroke="#475569"
+                stroke={palette.cursor}
                 strokeWidth={1}
                 strokeDasharray="4 4"
               />
@@ -438,7 +453,7 @@ export function PriceChart({
                   x2={MARGIN.left + plotWidth}
                   y1={yOf(hovered.close)}
                   y2={yOf(hovered.close)}
-                  stroke="#475569"
+                  stroke={palette.cursor}
                   strokeWidth={1}
                   strokeDasharray="4 4"
                 />
@@ -462,20 +477,20 @@ export function PriceChart({
             top: 12,
           }}
         >
-          <p className="mb-1.5 font-mono text-[11px] font-semibold text-slate-300">{hovered.date}</p>
+          <p className="mb-1.5 font-mono text-[11px] font-semibold text-body">{hovered.date}</p>
           <div className="grid grid-cols-2 gap-x-3 gap-y-0.5 font-mono text-[11px]">
             <span className="text-muted">Open</span>
-            <span className="text-right text-slate-200">{formatINR(hovered.open, 2)}</span>
+            <span className="text-right text-body">{formatINR(hovered.open, 2)}</span>
             <span className="text-muted">High</span>
-            <span className="text-right text-slate-200">{formatINR(hovered.high, 2)}</span>
+            <span className="text-right text-body">{formatINR(hovered.high, 2)}</span>
             <span className="text-muted">Low</span>
-            <span className="text-right text-slate-200">{formatINR(hovered.low, 2)}</span>
+            <span className="text-right text-body">{formatINR(hovered.low, 2)}</span>
             <span className="text-muted">Close</span>
             <span className="text-right font-bold text-primary-light">
               {formatINR(hovered.close, 2)}
             </span>
             <span className="text-muted">Volume</span>
-            <span className="text-right text-slate-200">{formatCompact(hovered.volume)}</span>
+            <span className="text-right text-body">{formatCompact(hovered.volume)}</span>
           </div>
           {hovered.ema20 !== null && (
             <p className="mt-1.5 font-mono text-[10px] text-muted">

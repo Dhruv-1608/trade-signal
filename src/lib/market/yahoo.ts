@@ -251,8 +251,16 @@ function round2(n: number): number {
 }
 
 /* -------------------------------------------------------------------------- */
-/*  Upstream fetch with host fallback                                         */
+/*  Upstream fetch: host fallback + retry with exponential backoff            */
 /* -------------------------------------------------------------------------- */
+
+/** Attempts per host. A single attempt is too brittle for a rate-limited API. */
+const ATTEMPTS_PER_HOST = 2;
+const BASE_BACKOFF_MS = 350;
+
+function sleep(ms: number): Promise<void> {
+  return new Promise((resolve) => setTimeout(resolve, ms));
+}
 
 async function fetchWithTimeout(url: string): Promise<Response> {
   const controller = new AbortController();
@@ -272,19 +280,38 @@ async function fetchWithTimeout(url: string): Promise<Response> {
   }
 }
 
+/** 429 and 5xx responses are worth retrying; 4xx (except 429) are not. */
+function isRetryableStatus(status: number): boolean {
+  return status === 429 || status >= 500;
+}
+
 async function fetchYahooSeries(yahooSymbol: string, range: string): Promise<ParsedSeries | null> {
   const path = `/v8/finance/chart/${encodeURIComponent(yahooSymbol)}?range=${range}&interval=1d`;
 
   for (const host of YAHOO_HOSTS) {
-    try {
-      const res = await fetchWithTimeout(`${host}${path}`);
-      if (!res.ok) continue;
-      const json = (await res.json()) as YahooChartResponse;
-      if (json?.chart?.error) continue;
-      const parsed = parseYahooChart(json);
-      if (parsed && parsed.candles.length >= 50) return parsed;
-    } catch {
-      // Try the next host; the caller falls back to synthetic data.
+    for (let attempt = 0; attempt < ATTEMPTS_PER_HOST; attempt++) {
+      try {
+        const res = await fetchWithTimeout(`${host}${path}`);
+
+        if (!res.ok) {
+          if (isRetryableStatus(res.status) && attempt < ATTEMPTS_PER_HOST - 1) {
+            await sleep(BASE_BACKOFF_MS * 2 ** attempt);
+            continue;
+          }
+          break; // move to the next host
+        }
+
+        const json = (await res.json()) as YahooChartResponse;
+        if (json?.chart?.error) break;
+
+        const parsed = parseYahooChart(json);
+        if (parsed && parsed.candles.length >= 50) return parsed;
+        break;
+      } catch {
+        if (attempt < ATTEMPTS_PER_HOST - 1) {
+          await sleep(BASE_BACKOFF_MS * 2 ** attempt);
+        }
+      }
     }
   }
 
@@ -302,6 +329,8 @@ export interface DatasetResult {
   /** True when the candle series came from a live upstream source. */
   live: boolean;
   cached: boolean;
+  /** True when we served a previously-cached copy because upstream failed. */
+  stale?: boolean;
   /** Resolved exchange metadata (for dynamically searched symbols). */
   resolved: ResolvedSymbol;
 }
@@ -374,12 +403,24 @@ export async function resolveMarketDataset(
     }
   }
 
-  // No live candidates resolved.
+  // Upstream failed for every candidate.
   //
-  // For a symbol in the curated universe we still serve a clearly-labelled
-  // deterministic series so the UI can render offline. For a symbol the user
-  // typed that does not exist upstream at all, throw so the API responds 404
-  // rather than silently showing fabricated prices.
+  // 1. If we previously fetched this symbol successfully, serve that copy
+  //    (stale-while-error) and extend its TTL briefly — far better UX than a
+  //    synthetic series, and still real market data.
+  if (hit && hit.dataset.isLive) {
+    cache.set(cacheKey, { dataset: hit.dataset, expiresAt: now + FAILURE_TTL_MS });
+    return {
+      dataset: hit.dataset,
+      live: true,
+      cached: true,
+      stale: true,
+      resolved: datasetToResolved(hit.dataset),
+    };
+  }
+
+  // 2. For a symbol in the curated universe, serve a clearly-labelled
+  //    deterministic series so the UI can render offline.
   if (!known) {
     throw new UnknownSymbolError(normalized);
   }

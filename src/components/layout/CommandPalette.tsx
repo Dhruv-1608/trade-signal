@@ -95,7 +95,9 @@ export function CommandPalette() {
     return () => window.removeEventListener('keydown', handler);
   }, [dispatch, state.commandPaletteOpen]);
 
-  // Escape + arrow navigation.
+  const dialogRef = useRef<HTMLDivElement>(null);
+
+  // Escape + arrow navigation + focus trap.
   useEffect(() => {
     if (!open) return;
     const handler = (e: KeyboardEvent) => {
@@ -111,6 +113,24 @@ export function CommandPalette() {
         e.preventDefault();
         const item = items[activeIndex];
         if (item) selectItem(item);
+      } else if (e.key === 'Tab') {
+        // Keep keyboard focus inside the dialog.
+        const focusables = dialogRef.current?.querySelectorAll<HTMLElement>(
+          'button:not([disabled]), input:not([disabled]), [href], select, textarea'
+        );
+        if (!focusables || focusables.length === 0) return;
+        const first = focusables[0];
+        const last = focusables[focusables.length - 1];
+        const active = document.activeElement;
+        if (e.shiftKey) {
+          if (active === first) {
+            e.preventDefault();
+            last.focus();
+          }
+        } else if (active === last) {
+          e.preventDefault();
+          first.focus();
+        }
       }
     };
     window.addEventListener('keydown', handler);
@@ -147,7 +167,10 @@ export function CommandPalette() {
         if (e.target === e.currentTarget) closeCommandPalette();
       }}
     >
-      <div className="w-full max-w-lg overflow-hidden rounded-2xl border border-border-strong bg-card shadow-2xl">
+      <div
+        ref={dialogRef}
+        className="w-full max-w-lg overflow-hidden rounded-2xl border border-border-strong bg-card shadow-2xl"
+      >
         <div className="flex items-center gap-3 border-b border-border px-4">
           <Search className="h-4 w-4 text-muted" />
           <input
@@ -158,7 +181,7 @@ export function CommandPalette() {
             aria-label="Search companies, symbols or pages"
             autoComplete="off"
             spellCheck={false}
-            className="flex-1 bg-transparent py-3.5 text-sm text-white placeholder:text-muted focus:outline-none"
+            className="flex-1 bg-transparent py-3.5 text-sm text-foreground placeholder:text-muted focus:outline-none"
           />
           {searching && <Loader2 className="h-3.5 w-3.5 animate-spin text-muted" />}
           <kbd className="rounded border border-border bg-surface px-1.5 py-0.5 text-[10px] text-muted">
@@ -234,7 +257,7 @@ function PaletteRow({
       onMouseEnter={() => undefined}
       className={cn(
         'flex w-full items-center gap-3 rounded-lg px-2.5 py-2 text-left transition-colors',
-        active ? 'bg-primary/15 text-white' : 'text-slate-300 hover:bg-white/[0.04]'
+        active ? 'bg-primary/15 text-foreground' : 'text-body hover:bg-overlay/[0.04]'
       )}
     >
       <Icon className={cn('h-4 w-4 shrink-0', active ? 'text-primary-light' : 'text-muted')} />

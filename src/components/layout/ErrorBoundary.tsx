@@ -31,7 +31,7 @@ export class ErrorBoundary extends Component<Props, State> {
             <div className="mx-auto mb-5 flex h-14 w-14 items-center justify-center rounded-2xl border border-negative/25 bg-negative/10 text-negative">
               <AlertTriangle className="h-7 w-7" />
             </div>
-            <h2 className="text-xl font-bold text-white">Something went wrong</h2>
+            <h2 className="text-xl font-bold text-foreground">Something went wrong</h2>
             <p className="mt-2 text-sm text-muted">
               The application hit an unexpected state. Your data is simulated and safe — reload to
               recompute the deterministic engine.

@@ -20,6 +20,7 @@ import {
 } from 'lucide-react';
 import { useApp } from '@/lib/context/AppContext';
 import { useMarketData } from '@/lib/hooks/useMarketData';
+import { useSymbolParam } from '@/lib/hooks/useSymbolParam';
 import { evaluateRisk, resolveRiskConfig } from '@/lib/trading/risk';
 import { runBacktestSimulation } from '@/lib/backtest/engine';
 import { Breadcrumbs } from '@/components/layout/Breadcrumbs';
@@ -75,8 +76,8 @@ const SLIDERS: SliderConfig[] = [
 ];
 
 export default function RiskPage() {
-  const { state, setSymbol, setRiskConfig, resetRiskConfig, toast } = useApp();
-  const symbol = state.selectedSymbol;
+  const { state, setRiskConfig, resetRiskConfig, toast } = useApp();
+  const { symbol, setSymbol } = useSymbolParam();
   const riskConfig = state.riskConfig;
   const weights = state.weights;
 
@@ -238,10 +239,10 @@ export default function RiskPage() {
           ) : (
             <WifiOff className="h-3.5 w-3.5 text-warning" />
           )}
-          <span className="font-medium text-slate-300">{dataset?.dataSource}</span>
+          <span className="font-medium text-body">{dataset?.dataSource}</span>
         </span>
         <span>
-          · current reference price <span className="font-mono text-slate-300">{formatINR(latestClose, 2)}</span>
+          · current reference price <span className="font-mono text-body">{formatINR(latestClose, 2)}</span>
         </span>
         <span>· symbol {symbol}</span>
       </div>
@@ -255,7 +256,7 @@ export default function RiskPage() {
               <div className="flex items-start justify-between gap-3">
                 <div className="min-w-0">
                   <span className="section-title block">{m.label}</span>
-                  <div className="data-value mt-2 text-3xl font-extrabold tracking-tight text-white">
+                  <div className="data-value mt-2 text-3xl font-extrabold tracking-tight text-foreground">
                     {m.value}
                   </div>
                 </div>
@@ -274,7 +275,7 @@ export default function RiskPage() {
       <Card className="p-6">
         <div className="flex items-center gap-2.5">
           <ShieldAlert className="h-5 w-5 text-primary-light" />
-          <h2 className="text-base font-bold text-white">Risk Configuration</h2>
+          <h2 className="text-base font-bold text-foreground">Risk Configuration</h2>
         </div>
         <p className="mt-1 text-xs text-muted">
           Drag any slider to stress-test the strategy. The preview below re-runs the full backtest
@@ -287,7 +288,7 @@ export default function RiskPage() {
             return (
               <div key={s.key}>
                 <div className="mb-1.5 flex items-center justify-between text-xs">
-                  <label htmlFor={`slider-${s.key}`} className="font-medium text-slate-300">
+                  <label htmlFor={`slider-${s.key}`} className="font-medium text-body">
                     {s.label}
                   </label>
                   <span className="data-value font-semibold text-primary-light">
@@ -304,7 +305,7 @@ export default function RiskPage() {
                   value={value}
                   onChange={(e) => handleSlider(s.key, Number(e.target.value))}
                   aria-label={s.label}
-                  className="h-1.5 w-full cursor-pointer appearance-none rounded-full bg-white/[0.08] accent-primary [&::-webkit-slider-thumb]:h-3.5 [&::-webkit-slider-thumb]:w-3.5 [&::-webkit-slider-thumb]:appearance-none [&::-webkit-slider-thumb]:rounded-full [&::-webkit-slider-thumb]:bg-primary-light [&::-webkit-slider-thumb]:shadow-[0_0_0_3px_rgba(59,130,246,0.2)]"
+                  className="h-1.5 w-full cursor-pointer appearance-none rounded-full bg-overlay/[0.08] accent-primary [&::-webkit-slider-thumb]:h-3.5 [&::-webkit-slider-thumb]:w-3.5 [&::-webkit-slider-thumb]:appearance-none [&::-webkit-slider-thumb]:rounded-full [&::-webkit-slider-thumb]:bg-primary-light [&::-webkit-slider-thumb]:shadow-[0_0_0_3px_rgba(59,130,246,0.2)]"
                 />
                 <p className="mt-1 text-[11px] text-muted">{s.description}</p>
               </div>
@@ -312,7 +313,7 @@ export default function RiskPage() {
           })}
         </div>
 
-        <label className="mt-5 flex items-center gap-2 text-xs text-slate-300">
+        <label className="mt-5 flex items-center gap-2 text-xs text-body">
           <input
             type="checkbox"
             checked={Boolean(resolved.trailingStop)}
@@ -329,7 +330,7 @@ export default function RiskPage() {
           <div className="flex flex-col gap-1 sm:flex-row sm:items-center sm:justify-between">
             <div>
               <span className="section-title">Live preview · {symbol}</span>
-              <h2 className="mt-1 text-base font-bold text-white">
+              <h2 className="mt-1 text-base font-bold text-foreground">
                 Backtest impact of current configuration
               </h2>
             </div>
@@ -348,7 +349,7 @@ export default function RiskPage() {
             ].map((item) => (
               <div key={item.label} className="rounded-xl border border-border bg-surface px-3.5 py-3">
                 <span className="section-title block">{item.label}</span>
-                <span className="data-value mt-1.5 block text-lg font-bold text-white">
+                <span className="data-value mt-1.5 block text-lg font-bold text-foreground">
                   {item.value}
                 </span>
               </div>
@@ -361,7 +362,7 @@ export default function RiskPage() {
       <Card className="p-6">
         <div className="flex items-center gap-2.5">
           <ShieldAlert className="h-5 w-5 text-primary-light" />
-          <h2 className="text-base font-bold text-white">Decision Gate Sequence</h2>
+          <h2 className="text-base font-bold text-foreground">Decision Gate Sequence</h2>
         </div>
         <p className="mt-1 text-xs text-muted">
           A candidate signal must pass each gate in order before an order is simulated.
@@ -380,7 +381,7 @@ export default function RiskPage() {
                 </span>
                 {i < arr.length - 1 && <div className="hidden h-px flex-1 bg-border md:block" />}
               </div>
-              <h3 className="mt-3 text-sm font-semibold text-white">{s.title}</h3>
+              <h3 className="mt-3 text-sm font-semibold text-foreground">{s.title}</h3>
               <p className="mt-1 text-xs leading-relaxed text-muted">{s.desc}</p>
             </div>
           ))}
@@ -391,7 +392,7 @@ export default function RiskPage() {
       <Card className="p-6">
         <div className="flex items-center gap-2.5">
           <Calculator className="h-5 w-5 text-primary-light" />
-          <h2 className="text-base font-bold text-white">Position Sizing Calculator</h2>
+          <h2 className="text-base font-bold text-foreground">Position Sizing Calculator</h2>
         </div>
         <p className="mt-1 text-xs text-muted">
           Uses the active risk config to size a hypothetical entry.
@@ -436,13 +437,13 @@ export default function RiskPage() {
         <div className="mt-5 grid grid-cols-2 gap-4 sm:grid-cols-4">
           <div className="rounded-xl border border-border bg-surface px-4 py-3">
             <span className="section-title block">Position size</span>
-            <span className="data-value mt-1.5 block text-xl font-bold text-white">
+            <span className="data-value mt-1.5 block text-xl font-bold text-foreground">
               {sizing.positionSize} shares
             </span>
           </div>
           <div className="rounded-xl border border-border bg-surface px-4 py-3">
             <span className="section-title block">Allocated capital</span>
-            <span className="data-value mt-1.5 block text-xl font-bold text-white">
+            <span className="data-value mt-1.5 block text-xl font-bold text-foreground">
               {formatINR(sizing.allocatedCapital)}
             </span>
           </div>
@@ -472,7 +473,7 @@ export default function RiskPage() {
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2.5">
             <CheckCircle2 className="h-5 w-5 text-positive" />
-            <h2 className="text-base font-bold text-white">Enforced Risk Rules</h2>
+            <h2 className="text-base font-bold text-foreground">Enforced Risk Rules</h2>
           </div>
           <Badge tone="neutral">{RULES.length} rules</Badge>
         </div>
@@ -489,8 +490,8 @@ export default function RiskPage() {
                   <Icon className="h-4 w-4" />
                 </div>
                 <div>
-                  <h3 className="text-sm font-semibold text-white">{rule.title}</h3>
-                  <p className="mt-1 text-xs leading-relaxed text-slate-400">{rule.body}</p>
+                  <h3 className="text-sm font-semibold text-foreground">{rule.title}</h3>
+                  <p className="mt-1 text-xs leading-relaxed text-body">{rule.body}</p>
                 </div>
               </div>
             );

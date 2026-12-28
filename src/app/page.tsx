@@ -121,13 +121,13 @@ export default function LandingPage() {
               Dumroo Hackathon 2026 · Deterministic & explainable
             </div>
 
-            <h1 className="mt-7 text-4xl font-extrabold leading-[1.05] tracking-tight text-white sm:text-6xl lg:text-7xl">
+            <h1 className="mt-7 text-4xl font-extrabold leading-[1.05] tracking-tight text-foreground sm:text-6xl lg:text-7xl">
               Five Factors.
               <br />
               <span className="text-gradient">One Informed Decision.</span>
             </h1>
 
-            <p className="mx-auto mt-6 max-w-2xl text-base leading-relaxed text-slate-400 sm:text-lg">
+            <p className="mx-auto mt-6 max-w-2xl text-base leading-relaxed text-body sm:text-lg">
               TradeSignal is a rigorous, rule-based quantitative trading decision system and
               historical backtesting engine for NSE equities. No AI hype, no chatbots — pure
               transparent mathematics.
@@ -155,7 +155,7 @@ export default function LandingPage() {
               ].map((m) => (
                 <div key={m.label} className="bg-card/90 px-4 py-5">
                   <dt className="section-title">{m.label}</dt>
-                  <dd className="data-value mt-1.5 text-xl font-extrabold text-white">{m.value}</dd>
+                  <dd className="data-value mt-1.5 text-xl font-extrabold text-foreground">{m.value}</dd>
                 </div>
               ))}
             </dl>
@@ -172,11 +172,11 @@ export default function LandingPage() {
             const Icon = pillar.icon;
             return (
               <div key={pillar.title} className="card card-sheen overflow-hidden p-6">
-                <div className="mb-4 inline-flex h-11 w-11 items-center justify-center rounded-xl border border-border bg-white/[0.03] text-primary-light">
+                <div className="mb-4 inline-flex h-11 w-11 items-center justify-center rounded-xl border border-border bg-overlay/[0.03] text-primary-light">
                   <Icon className="h-5 w-5" />
                 </div>
-                <h3 className="text-lg font-bold text-white">{pillar.title}</h3>
-                <p className="mt-2 text-sm leading-relaxed text-slate-400">{pillar.body}</p>
+                <h3 className="text-lg font-bold text-foreground">{pillar.title}</h3>
+                <p className="mt-2 text-sm leading-relaxed text-body">{pillar.body}</p>
               </div>
             );
           })}
@@ -190,7 +190,7 @@ export default function LandingPage() {
         <div className="mb-8 flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
           <div>
             <span className="section-title">Weighted composite engine</span>
-            <h2 className="mt-1.5 text-2xl font-bold tracking-tight text-white sm:text-3xl">
+            <h2 className="mt-1.5 text-2xl font-bold tracking-tight text-foreground sm:text-3xl">
               The five-factor model
             </h2>
           </div>
@@ -212,14 +212,14 @@ export default function LandingPage() {
                   <div className={`inline-flex h-10 w-10 items-center justify-center rounded-xl border ${factor.bg} ${factor.color}`}>
                     <Icon className="h-5 w-5" />
                   </div>
-                  <span className="data-value text-2xl font-extrabold text-white">
+                  <span className="data-value text-2xl font-extrabold text-foreground">
                     {factor.weight}
                     <span className="text-xs font-normal text-muted">%</span>
                   </span>
                 </div>
-                <h3 className="mt-4 text-sm font-bold text-white">{factor.name}</h3>
+                <h3 className="mt-4 text-sm font-bold text-foreground">{factor.name}</h3>
                 <p className="mt-1.5 text-xs leading-relaxed text-muted">{factor.description}</p>
-                <div className="mt-4 h-1 w-full overflow-hidden rounded-full bg-white/[0.06]">
+                <div className="mt-4 h-1 w-full overflow-hidden rounded-full bg-overlay/[0.06]">
                   <div className={`h-full rounded-full ${factor.color.replace('text-', 'bg-')}`} style={{ width: `${factor.weight * 4}%` }} />
                 </div>
               </div>
@@ -235,7 +235,7 @@ export default function LandingPage() {
         <div className="card overflow-hidden p-6 sm:p-8">
           <div className="mb-8 text-center">
             <span className="section-title">How it works</span>
-            <h2 className="mt-1.5 text-2xl font-bold tracking-tight text-white">
+            <h2 className="mt-1.5 text-2xl font-bold tracking-tight text-foreground">
               From raw candles to an auditable decision
             </h2>
           </div>
@@ -245,12 +245,12 @@ export default function LandingPage() {
               return (
                 <div key={item.step} className="relative">
                   <div className="mb-4 flex items-center gap-3">
-                    <span className="data-value text-3xl font-black text-white/[0.12]">{item.step}</span>
+                    <span className="data-value text-3xl font-black text-foreground/[0.12]">{item.step}</span>
                     <div className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-border bg-surface text-primary-light">
                       <Icon className="h-4 w-4" />
                     </div>
                   </div>
-                  <h3 className="text-sm font-bold text-white">{item.title}</h3>
+                  <h3 className="text-sm font-bold text-foreground">{item.title}</h3>
                   <p className="mt-1.5 text-xs leading-relaxed text-muted">{item.body}</p>
                 </div>
               );
@@ -266,10 +266,10 @@ export default function LandingPage() {
         <div className="relative overflow-hidden rounded-3xl border border-primary/20 bg-gradient-to-br from-primary/15 via-card to-card p-8 text-center sm:p-12">
           <div className="pointer-events-none absolute inset-0 grid-pattern opacity-40" />
           <div className="relative">
-            <h2 className="text-2xl font-bold tracking-tight text-white sm:text-3xl">
+            <h2 className="text-2xl font-bold tracking-tight text-foreground sm:text-3xl">
               Ready to inspect the signal?
             </h2>
-            <p className="mx-auto mt-3 max-w-xl text-sm text-slate-400">
+            <p className="mx-auto mt-3 max-w-xl text-sm text-body">
               Open the dashboard to see live composite scores, factor breakdowns, risk checks and
               historical backtests for supported NSE equities.
             </p>

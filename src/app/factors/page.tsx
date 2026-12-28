@@ -14,6 +14,7 @@ import {
 } from 'lucide-react';
 import { useApp } from '@/lib/context/AppContext';
 import { useMarketData } from '@/lib/hooks/useMarketData';
+import { useSymbolParam } from '@/lib/hooks/useSymbolParam';
 import { analyzeSeries } from '@/lib/trading/analyze';
 import { factorContributions, weightPercentages } from '@/lib/trading/scoring';
 import { FactorWeightControls } from '@/components/dashboard/FactorWeightControls';
@@ -42,8 +43,8 @@ interface FactorViewModel {
 }
 
 export default function FactorsPage() {
-  const { state, setSymbol, setWeights, resetWeights, toast } = useApp();
-  const symbol = state.selectedSymbol;
+  const { state, setWeights, resetWeights, toast } = useApp();
+  const { symbol, setSymbol } = useSymbolParam();
   const weights = state.weights;
   const { dataset, loading, live, error, refresh } = useMarketData(symbol, '5y');
   const candles = dataset?.candles ?? [];
@@ -205,7 +206,7 @@ export default function FactorsPage() {
           ) : (
             <WifiOff className="h-3.5 w-3.5 text-warning" />
           )}
-          <span className="font-medium text-slate-300">{dataset?.dataSource}</span>
+          <span className="font-medium text-body">{dataset?.dataSource}</span>
         </span>
         <span>· {candles.length} sessions</span>
         <span>· as of {snapshot.latestDate}</span>
@@ -239,7 +240,7 @@ export default function FactorsPage() {
                   <span className="block text-[10px] font-semibold uppercase tracking-wider text-muted">
                     Strongest factor
                   </span>
-                  <span className="mt-0.5 flex items-center gap-2 font-semibold text-white">
+                  <span className="mt-0.5 flex items-center gap-2 font-semibold text-foreground">
                     {strongest.shortName}
                     <span className={cn('data-value', toneText[scoreTone(strongest.result.score)])}>
                       {strongest.result.score}
@@ -250,7 +251,7 @@ export default function FactorsPage() {
                   <span className="block text-[10px] font-semibold uppercase tracking-wider text-muted">
                     Weakest factor
                   </span>
-                  <span className="mt-0.5 flex items-center gap-2 font-semibold text-white">
+                  <span className="mt-0.5 flex items-center gap-2 font-semibold text-foreground">
                     {weakest.shortName}
                     <span className={cn('data-value', toneText[scoreTone(weakest.result.score)])}>
                       {weakest.result.score}
@@ -273,7 +274,7 @@ export default function FactorsPage() {
               return (
                 <div key={f.key}>
                   <div className="mb-1.5 flex items-center justify-between text-xs">
-                    <span className="font-medium text-slate-300">{f.shortName}</span>
+                    <span className="font-medium text-body">{f.shortName}</span>
                     <span className="flex items-center gap-2">
                       {contributions && (
                         <span className="data-value text-[10px] text-muted">
@@ -312,9 +313,9 @@ export default function FactorsPage() {
                       </div>
                       <Badge tone="primary">Weight {pct[factor.key]}%</Badge>
                     </div>
-                    <h3 className="mt-4 text-lg font-bold text-white">{factor.name}</h3>
+                    <h3 className="mt-4 text-lg font-bold text-foreground">{factor.name}</h3>
                     <p className="mt-1 text-xs font-medium text-muted">{factor.indicators}</p>
-                    <p className="mt-3 text-sm leading-relaxed text-slate-400">
+                    <p className="mt-3 text-sm leading-relaxed text-body">
                       {factor.description}
                     </p>
                   </div>
@@ -338,7 +339,7 @@ export default function FactorsPage() {
                 <div className="flex flex-col justify-between gap-5 p-6 lg:col-span-8">
                   <div>
                     <span className="section-title">Engine Explanation</span>
-                    <p className="mt-2 text-sm leading-relaxed text-slate-300">
+                    <p className="mt-2 text-sm leading-relaxed text-body">
                       {factor.result.details}
                     </p>
                   </div>

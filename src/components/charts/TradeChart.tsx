@@ -5,6 +5,7 @@ import { CandlestickChart, Info, LineChart as LineChartIcon } from 'lucide-react
 import { OHLCV } from '@/lib/types/market';
 import { TradeRecord } from '@/lib/backtest/engine';
 import { PriceChart, PriceChartMode, OverlayVisibility } from './PriceChart';
+import { useChartPalette } from '@/lib/hooks/useChartPalette';
 import { formatINR, cn } from '@/lib/utils';
 
 interface TradeChartProps {
@@ -22,13 +23,16 @@ const RANGE_SLICES: Record<RangeKey, number> = {
   ALL: Number.POSITIVE_INFINITY,
 };
 
-const OVERLAY_META: Array<{ key: keyof OverlayVisibility; label: string; color: string }> = [
-  { key: 'ema20', label: 'EMA 20', color: '#60a5fa' },
-  { key: 'ema50', label: 'EMA 50', color: '#f59e0b' },
-  { key: 'sma200', label: 'SMA 200', color: '#a78bfa' },
+const OVERLAY_META: Array<{ key: keyof OverlayVisibility; label: string }> = [
+  { key: 'ema20', label: 'EMA 20' },
+  { key: 'ema50', label: 'EMA 50' },
+  { key: 'sma200', label: 'SMA 200' },
 ];
 
 export function TradeChart({ candles, trades }: TradeChartProps) {
+  const palette = useChartPalette();
+  const overlayColor = (key: keyof OverlayVisibility) =>
+    key === 'ema20' ? palette.primarySoft : key === 'ema50' ? palette.warning : palette.neutral;
   const [range, setRange] = useState<RangeKey>('1Y');
   const [mode, setMode] = useState<PriceChartMode>('candles');
   const [showVolume, setShowVolume] = useState(true);
@@ -64,7 +68,7 @@ export function TradeChart({ candles, trades }: TradeChartProps) {
             )}
           </div>
           <div>
-            <h3 className="text-base font-bold text-white">Price Action & Trade Execution</h3>
+            <h3 className="text-base font-bold text-foreground">Price Action & Trade Execution</h3>
             <p className="mt-0.5 text-xs text-muted">
               {mode === 'candles' ? 'Daily OHLCV candles' : 'Daily closing prices'} with entry / exit
               markers · {visibleTrades} trade{visibleTrades === 1 ? '' : 's'} in view
@@ -82,7 +86,7 @@ export function TradeChart({ candles, trades }: TradeChartProps) {
                 aria-pressed={mode === m}
                 className={cn(
                   'rounded-md px-2.5 py-1 text-[11px] font-semibold transition-colors',
-                  mode === m ? 'bg-primary/15 text-primary-light' : 'text-muted hover:text-white'
+                  mode === m ? 'bg-primary/15 text-primary-light' : 'text-muted hover:text-foreground'
                 )}
               >
                 {m === 'candles' ? 'Candles' : 'Line'}
@@ -99,7 +103,7 @@ export function TradeChart({ candles, trades }: TradeChartProps) {
                 aria-pressed={range === key}
                 className={cn(
                   'rounded-md px-2.5 py-1 text-[11px] font-semibold transition-colors',
-                  range === key ? 'bg-primary/15 text-primary-light' : 'text-muted hover:text-white'
+                  range === key ? 'bg-primary/15 text-primary-light' : 'text-muted hover:text-foreground'
                 )}
               >
                 {key}
@@ -120,13 +124,13 @@ export function TradeChart({ candles, trades }: TradeChartProps) {
             className={cn(
               'inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11px] font-semibold transition-all',
               overlays[o.key]
-                ? 'border-border-strong bg-white/[0.06] text-slate-100'
-                : 'border-border bg-transparent text-muted hover:text-slate-300'
+                ? 'border-border-strong bg-overlay/[0.06] text-foreground'
+                : 'border-border bg-transparent text-muted hover:text-body'
             )}
           >
             <span
               className="h-2 w-2 rounded-full"
-              style={{ backgroundColor: overlays[o.key] ? o.color : '#475569' }}
+              style={{ backgroundColor: overlays[o.key] ? overlayColor(o.key) : palette.neutral }}
             />
             {o.label}
           </button>
@@ -139,14 +143,14 @@ export function TradeChart({ candles, trades }: TradeChartProps) {
           className={cn(
             'inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11px] font-semibold transition-all',
             showVolume
-              ? 'border-border-strong bg-white/[0.06] text-slate-100'
-              : 'border-border bg-transparent text-muted hover:text-slate-300'
+              ? 'border-border-strong bg-overlay/[0.06] text-foreground'
+              : 'border-border bg-transparent text-muted hover:text-body'
           )}
         >
           Volume
         </button>
 
-        <span className="ml-auto flex items-center gap-3 text-[11px] text-slate-300">
+        <span className="ml-auto flex items-center gap-3 text-[11px] text-body">
           <span className="flex items-center gap-1.5">
             <span className="inline-block h-0 w-0 border-x-[5px] border-t-[7px] border-x-transparent border-t-positive" />
             Entry
@@ -155,7 +159,7 @@ export function TradeChart({ candles, trades }: TradeChartProps) {
             <span className="inline-block h-0 w-0 border-x-[5px] border-b-[7px] border-x-transparent border-b-negative" />
             Exit
           </span>
-          <span className="data-value rounded-md border border-border bg-surface px-2 py-0.5 font-semibold text-slate-100">
+          <span className="data-value rounded-md border border-border bg-surface px-2 py-0.5 font-semibold text-foreground">
             {formatINR(lastClose, 2)}
           </span>
         </span>

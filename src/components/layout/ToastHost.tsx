@@ -38,12 +38,12 @@ export function ToastHost() {
             )}
           >
             <Icon className="mt-0.5 h-4 w-4 shrink-0" />
-            <p className="flex-1 leading-snug text-slate-100">{toast.message}</p>
+            <p className="flex-1 leading-snug text-foreground">{toast.message}</p>
             <button
               type="button"
               onClick={() => dismissToast(toast.id)}
               aria-label="Dismiss notification"
-              className="rounded-md p-0.5 text-muted transition-colors hover:text-white"
+              className="rounded-md p-0.5 text-muted transition-colors hover:text-foreground"
             >
               <X className="h-4 w-4" />
             </button>

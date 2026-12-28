@@ -15,7 +15,7 @@ export function Breadcrumbs({ items, className }: { items: Crumb[]; className?: 
     <nav aria-label="Breadcrumb" className={cn('flex items-center gap-1.5 text-xs text-muted', className)}>
       <Link
         href="/"
-        className="flex items-center gap-1 rounded px-1 py-0.5 transition-colors hover:text-white"
+        className="flex items-center gap-1 rounded px-1 py-0.5 transition-colors hover:text-foreground"
         aria-label="Home"
       >
         <Home className="h-3.5 w-3.5" />
@@ -24,11 +24,11 @@ export function Breadcrumbs({ items, className }: { items: Crumb[]; className?: 
         <React.Fragment key={`${item.label}-${i}`}>
           <ChevronRight className="h-3.5 w-3.5 text-border-strong" aria-hidden="true" />
           {item.href ? (
-            <Link href={item.href} className="rounded px-1 py-0.5 transition-colors hover:text-white">
+            <Link href={item.href} className="rounded px-1 py-0.5 transition-colors hover:text-foreground">
               {item.label}
             </Link>
           ) : (
-            <span aria-current="page" className="px-1 py-0.5 font-medium text-slate-300">
+            <span aria-current="page" className="px-1 py-0.5 font-medium text-body">
               {item.label}
             </span>
           )}

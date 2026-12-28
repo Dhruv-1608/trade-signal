@@ -30,6 +30,8 @@ import {
 } from 'lucide-react';
 import { useApp } from '@/lib/context/AppContext';
 import { useMarketData } from '@/lib/hooks/useMarketData';
+import { useSymbolParam } from '@/lib/hooks/useSymbolParam';
+import { useChartPalette } from '@/lib/hooks/useChartPalette';
 import { runAblationExperiments } from '@/lib/backtest/ablation';
 import { runCostSensitivity, runMonteCarlo, runWalkForward } from '@/lib/backtest/research';
 import { Breadcrumbs } from '@/components/layout/Breadcrumbs';
@@ -45,8 +47,9 @@ import { cn, formatINR, formatPct, pnlTone, toneText } from '@/lib/utils';
 import { downloadCsv, toCsv } from '@/lib/export';
 
 export default function ResearchPage() {
-  const { state, setSymbol, toast } = useApp();
-  const symbol = state.selectedSymbol;
+  const { state, toast } = useApp();
+  const palette = useChartPalette();
+  const { symbol, setSymbol } = useSymbolParam();
   const weights = state.weights;
   const riskConfig = state.riskConfig;
 
@@ -199,7 +202,7 @@ export default function ResearchPage() {
           ) : (
             <WifiOff className="h-3.5 w-3.5 text-warning" />
           )}
-          <span className="font-medium text-slate-300">{dataset?.dataSource}</span>
+          <span className="font-medium text-body">{dataset?.dataSource}</span>
         </span>
         <span>· {candles.length} sessions</span>
         <span>· weights {Object.values(weights).map((w) => Math.round(w * 100)).join('/')}</span>
@@ -220,7 +223,7 @@ export default function ResearchPage() {
 
         <Card>
           <span className="section-title">Most influential factor</span>
-          <div className="mt-2 text-xl font-extrabold text-white">
+          <div className="mt-2 text-xl font-extrabold text-foreground">
             {mostImpactful ? mostImpactful.experimentName.replace('Without ', '') : '—'}
           </div>
           {mostImpactful && (
@@ -262,7 +265,7 @@ export default function ResearchPage() {
               <FlaskConical className="h-4 w-4" />
             </div>
             <div>
-              <h3 className="text-base font-bold text-white">Net Return by Experiment ({symbol})</h3>
+              <h3 className="text-base font-bold text-foreground">Net Return by Experiment ({symbol})</h3>
               <p className="mt-0.5 text-xs text-muted">
                 Green = positive net return, red = negative net return.
               </p>
@@ -271,7 +274,7 @@ export default function ResearchPage() {
           <button
             type="button"
             onClick={handleExportAblation}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-border bg-surface px-3 py-1.5 text-[11px] font-medium text-slate-300 transition-colors hover:border-border-strong hover:text-white"
+            className="inline-flex items-center gap-1.5 rounded-lg border border-border bg-surface px-3 py-1.5 text-[11px] font-medium text-body transition-colors hover:border-border-strong hover:text-foreground"
           >
             <Download className="h-3.5 w-3.5" />
             Export CSV
@@ -281,13 +284,13 @@ export default function ResearchPage() {
         <div className="mt-5 h-[300px] w-full">
           <ResponsiveContainer width="100%" height="100%">
             <BarChart data={chartData} margin={{ top: 8, right: 8, left: -12, bottom: 0 }}>
-              <CartesianGrid strokeDasharray="4 4" stroke="#1e293b" vertical={false} />
+              <CartesianGrid strokeDasharray="4 4" stroke={palette.grid} vertical={false} />
               <XAxis
                 dataKey="name"
-                stroke="#64748b"
+                stroke={palette.axis}
                 fontSize={10}
                 tickLine={false}
-                axisLine={{ stroke: '#1e293b' }}
+                axisLine={{ stroke: palette.axisLine }}
                 interval={0}
                 angle={-18}
                 textAnchor="end"
@@ -295,7 +298,7 @@ export default function ResearchPage() {
                 tickMargin={8}
               />
               <YAxis
-                stroke="#64748b"
+                stroke={palette.axis}
                 fontSize={11}
                 tickLine={false}
                 axisLine={false}
@@ -308,7 +311,7 @@ export default function ResearchPage() {
                   const p = payload[0].payload;
                   return (
                     <div className="min-w-[190px] rounded-xl border border-border-strong bg-card/95 p-3 text-xs shadow-2xl backdrop-blur">
-                      <p className="font-semibold text-white">{p.fullName}</p>
+                      <p className="font-semibold text-foreground">{p.fullName}</p>
                       <p className={cn('mt-1 font-mono font-bold', toneText[pnlTone(p.returnPct)])}>
                         Net return {formatPct(p.returnPct)}
                       </p>
@@ -321,7 +324,11 @@ export default function ResearchPage() {
               />
               <Bar dataKey="returnPct" radius={[6, 6, 0, 0]} isAnimationActive={false}>
                 {chartData.map((d, i) => (
-                  <Cell key={i} fill={d.returnPct >= 0 ? '#10b981' : '#f43f5e'} fillOpacity={0.82} />
+                  <Cell
+                    key={i}
+                    fill={d.returnPct >= 0 ? palette.positive : palette.negative}
+                    fillOpacity={0.82}
+                  />
                 ))}
               </Bar>
             </BarChart>
@@ -336,7 +343,7 @@ export default function ResearchPage() {
             <div className="flex items-center gap-2.5">
               <Split className="h-5 w-5 text-primary-light" />
               <div>
-                <h2 className="text-base font-bold text-white">Walk-Forward Analysis</h2>
+                <h2 className="text-base font-bold text-foreground">Walk-Forward Analysis</h2>
                 <p className="mt-0.5 text-xs text-muted">
                   Split date {walkForward.splitDate} · {Math.round(trainFraction * 100)}% in-sample /{' '}
                   {Math.round((1 - trainFraction) * 100)}% out-of-sample
@@ -352,7 +359,7 @@ export default function ResearchPage() {
                 step={0.05}
                 value={trainFraction}
                 onChange={(e) => setTrainFraction(Number(e.target.value))}
-                className="h-1.5 w-32 cursor-pointer appearance-none rounded-full bg-white/[0.08] accent-primary [&::-webkit-slider-thumb]:h-3 [&::-webkit-slider-thumb]:w-3 [&::-webkit-slider-thumb]:appearance-none [&::-webkit-slider-thumb]:rounded-full [&::-webkit-slider-thumb]:bg-primary-light"
+                className="h-1.5 w-32 cursor-pointer appearance-none rounded-full bg-overlay/[0.08] accent-primary [&::-webkit-slider-thumb]:h-3 [&::-webkit-slider-thumb]:w-3 [&::-webkit-slider-thumb]:appearance-none [&::-webkit-slider-thumb]:rounded-full [&::-webkit-slider-thumb]:bg-primary-light"
               />
               <span className="data-value w-8 text-primary-light">{Math.round(trainFraction * 100)}%</span>
             </label>
@@ -371,11 +378,11 @@ export default function ResearchPage() {
                 <div className="mt-3 grid grid-cols-2 gap-3 text-xs sm:grid-cols-4">
                   <div>
                     <span className="block text-[10px] uppercase tracking-wider text-muted">Trades</span>
-                    <span className="data-value mt-0.5 block font-bold text-white">{summary.totalTrades}</span>
+                    <span className="data-value mt-0.5 block font-bold text-foreground">{summary.totalTrades}</span>
                   </div>
                   <div>
                     <span className="block text-[10px] uppercase tracking-wider text-muted">Win rate</span>
-                    <span className="data-value mt-0.5 block font-bold text-white">{summary.winRate}%</span>
+                    <span className="data-value mt-0.5 block font-bold text-foreground">{summary.winRate}%</span>
                   </div>
                   <div>
                     <span className="block text-[10px] uppercase tracking-wider text-muted">Max DD</span>
@@ -383,7 +390,7 @@ export default function ResearchPage() {
                   </div>
                   <div>
                     <span className="block text-[10px] uppercase tracking-wider text-muted">Sharpe</span>
-                    <span className="data-value mt-0.5 block font-bold text-white">{summary.sharpeRatio}</span>
+                    <span className="data-value mt-0.5 block font-bold text-foreground">{summary.sharpeRatio}</span>
                   </div>
                 </div>
               </div>
@@ -399,7 +406,7 @@ export default function ResearchPage() {
             <div className="flex items-center gap-2.5">
               <Shuffle className="h-5 w-5 text-primary-light" />
               <div>
-                <h2 className="text-base font-bold text-white">Monte Carlo Trade Resampling</h2>
+                <h2 className="text-base font-bold text-foreground">Monte Carlo Trade Resampling</h2>
                 <p className="mt-0.5 text-xs text-muted">
                   {monteCarlo.iterations} iterations resampling trade outcomes with replacement.
                 </p>
@@ -414,7 +421,7 @@ export default function ResearchPage() {
                 step={100}
                 value={mcIterations}
                 onChange={(e) => setMcIterations(Number(e.target.value))}
-                className="h-1.5 w-32 cursor-pointer appearance-none rounded-full bg-white/[0.08] accent-primary [&::-webkit-slider-thumb]:h-3 [&::-webkit-slider-thumb]:w-3 [&::-webkit-slider-thumb]:appearance-none [&::-webkit-slider-thumb]:rounded-full [&::-webkit-slider-thumb]:bg-primary-light"
+                className="h-1.5 w-32 cursor-pointer appearance-none rounded-full bg-overlay/[0.08] accent-primary [&::-webkit-slider-thumb]:h-3 [&::-webkit-slider-thumb]:w-3 [&::-webkit-slider-thumb]:appearance-none [&::-webkit-slider-thumb]:rounded-full [&::-webkit-slider-thumb]:bg-primary-light"
               />
               <span className="data-value w-10 text-primary-light">{mcIterations}</span>
             </label>
@@ -440,26 +447,35 @@ export default function ResearchPage() {
           <div className="mt-5 h-[220px] w-full">
             <ResponsiveContainer width="100%" height="100%">
               <BarChart data={monteCarlo.histogram} margin={{ top: 8, right: 8, left: -18, bottom: 0 }}>
-                <CartesianGrid strokeDasharray="4 4" stroke="#1e293b" vertical={false} />
+                <CartesianGrid strokeDasharray="4 4" stroke={palette.grid} vertical={false} />
                 <XAxis
                   dataKey="bucket"
-                  stroke="#64748b"
+                  stroke={palette.axis}
                   fontSize={10}
                   tickLine={false}
-                  axisLine={{ stroke: '#1e293b' }}
+                  axisLine={{ stroke: palette.axisLine }}
                   tickFormatter={(v: number) => `${v}%`}
                   minTickGap={24}
                 />
-                <YAxis stroke="#64748b" fontSize={11} tickLine={false} axisLine={false} allowDecimals={false} />
+                <YAxis stroke={palette.axis} fontSize={11} tickLine={false} axisLine={false} allowDecimals={false} />
                 <Tooltip
                   cursor={{ fill: 'rgba(148,163,184,0.06)' }}
-                  contentStyle={{ background: '#0f172a', border: '1px solid #2b3a52', borderRadius: 12, fontSize: 12 }}
-                  labelStyle={{ color: '#94a3b8' }}
+                  contentStyle={{
+                    background: palette.tooltipBg,
+                    border: `1px solid ${palette.tooltipBorder}`,
+                    borderRadius: 12,
+                    fontSize: 12,
+                  }}
+                  labelStyle={{ color: palette.tooltipMuted }}
                   formatter={(value: number) => [value, 'iterations']}
                 />
                 <Bar dataKey="count" radius={[4, 4, 0, 0]} isAnimationActive={false}>
                   {monteCarlo.histogram.map((d, i) => (
-                    <Cell key={i} fill={d.bucket >= 0 ? '#10b981' : '#f43f5e'} fillOpacity={0.8} />
+                    <Cell
+                      key={i}
+                      fill={d.bucket >= 0 ? palette.positive : palette.negative}
+                      fillOpacity={0.8}
+                    />
                   ))}
                 </Bar>
               </BarChart>
@@ -474,7 +490,7 @@ export default function ResearchPage() {
           <div className="flex items-center gap-2.5">
             <Layers className="h-5 w-5 text-primary-light" />
             <div>
-              <h2 className="text-base font-bold text-white">Transaction Cost Sensitivity</h2>
+              <h2 className="text-base font-bold text-foreground">Transaction Cost Sensitivity</h2>
               <p className="mt-0.5 text-xs text-muted">
                 How net return degrades as brokerage, STT, GST and stamp duty are scaled.
               </p>
@@ -484,33 +500,38 @@ export default function ResearchPage() {
           <div className="mt-5 h-[240px] w-full">
             <ResponsiveContainer width="100%" height="100%">
               <LineChart data={costSensitivity} margin={{ top: 8, right: 12, left: -12, bottom: 0 }}>
-                <CartesianGrid strokeDasharray="4 4" stroke="#1e293b" vertical={false} />
+                <CartesianGrid strokeDasharray="4 4" stroke={palette.grid} vertical={false} />
                 <XAxis
                   dataKey="label"
-                  stroke="#64748b"
+                  stroke={palette.axis}
                   fontSize={10}
                   tickLine={false}
-                  axisLine={{ stroke: '#1e293b' }}
+                  axisLine={{ stroke: palette.axisLine }}
                   interval={0}
                 />
                 <YAxis
-                  stroke="#64748b"
+                  stroke={palette.axis}
                   fontSize={11}
                   tickLine={false}
                   axisLine={false}
                   tickFormatter={(v: number) => `${v}%`}
                 />
                 <Tooltip
-                  contentStyle={{ background: '#0f172a', border: '1px solid #2b3a52', borderRadius: 12, fontSize: 12 }}
-                  labelStyle={{ color: '#94a3b8' }}
+                  contentStyle={{
+                    background: palette.tooltipBg,
+                    border: `1px solid ${palette.tooltipBorder}`,
+                    borderRadius: 12,
+                    fontSize: 12,
+                  }}
+                  labelStyle={{ color: palette.tooltipMuted }}
                   formatter={(value: number, name: string) => [`${value}%`, name]}
                 />
                 <Line
                   type="monotone"
                   dataKey="netReturnPct"
-                  stroke="#3b82f6"
+                  stroke={palette.primary}
                   strokeWidth={2.2}
-                  dot={{ r: 3, fill: '#60a5fa' }}
+                  dot={{ r: 3, fill: palette.primarySoft }}
                   activeDot={{ r: 5 }}
                   name="Net return"
                 />
@@ -541,7 +562,7 @@ export default function ResearchPage() {
         <div className="flex items-center justify-between border-b border-border p-6">
           <div className="flex items-center gap-2.5">
             <Cpu className="h-5 w-5 text-primary-light" />
-            <h3 className="text-base font-bold text-white">Ablation Experiment Results</h3>
+            <h3 className="text-base font-bold text-foreground">Ablation Experiment Results</h3>
           </div>
           <Badge tone="primary">{symbol}</Badge>
         </div>
@@ -568,11 +589,11 @@ export default function ResearchPage() {
                 return (
                   <tr
                     key={res.experimentName}
-                    className={cn('transition-colors hover:bg-white/[0.025]', isBaseline && 'bg-primary/[0.04]')}
+                    className={cn('transition-colors hover:bg-overlay/[0.025]', isBaseline && 'bg-primary/[0.04]')}
                   >
                     <td className="py-3.5 px-4">
                       <div className="flex items-center gap-2">
-                        <span className="font-semibold text-white">{res.experimentName}</span>
+                        <span className="font-semibold text-foreground">{res.experimentName}</span>
                         {isBaseline && <Badge tone="primary">Baseline</Badge>}
                       </div>
                       <span className="mt-1 flex flex-wrap gap-1.5">
@@ -581,7 +602,7 @@ export default function ResearchPage() {
                             key={factor}
                             className={cn(
                               'rounded px-1.5 py-0.5 text-[10px] font-medium',
-                              w === 0 ? 'bg-negative/10 text-negative line-through' : 'bg-white/[0.04] text-muted'
+                              w === 0 ? 'bg-negative/10 text-negative line-through' : 'bg-overlay/[0.04] text-muted'
                             )}
                           >
                             {factor.slice(0, 3)} {(w * 100).toFixed(0)}%
@@ -604,10 +625,10 @@ export default function ResearchPage() {
                         </span>
                       )}
                     </td>
-                    <td className="data-value py-3.5 px-4 text-right text-slate-300">{res.summary.winRate}%</td>
-                    <td className="data-value py-3.5 px-4 text-right text-slate-300">{res.summary.totalTrades}</td>
-                    <td className="data-value py-3.5 px-4 text-right text-slate-300">{res.summary.profitFactor}</td>
-                    <td className="data-value py-3.5 px-4 text-right text-slate-300">{res.summary.sharpeRatio}</td>
+                    <td className="data-value py-3.5 px-4 text-right text-body">{res.summary.winRate}%</td>
+                    <td className="data-value py-3.5 px-4 text-right text-body">{res.summary.totalTrades}</td>
+                    <td className="data-value py-3.5 px-4 text-right text-body">{res.summary.profitFactor}</td>
+                    <td className="data-value py-3.5 px-4 text-right text-body">{res.summary.sharpeRatio}</td>
                     <td className="data-value py-3.5 px-4 text-right text-negative">{res.summary.maxDrawdownPct}%</td>
                   </tr>
                 );

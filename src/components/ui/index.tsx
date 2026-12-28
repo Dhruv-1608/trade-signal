@@ -74,7 +74,7 @@ export function SectionHeading({
     <div className={cn('flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between', className)}>
       <div className="min-w-0">
         {eyebrow && <span className="section-title block">{eyebrow}</span>}
-        <h2 className="mt-1 flex items-center gap-2 text-lg font-bold text-white">
+        <h2 className="mt-1 flex items-center gap-2 text-lg font-bold text-foreground">
           {icon}
           {title}
         </h2>
@@ -109,7 +109,7 @@ export function PageHeader({ eyebrow, title, description, actions, className }: 
       <div className="flex flex-col gap-5 md:flex-row md:items-center md:justify-between">
         <div className="min-w-0 space-y-1.5">
           {eyebrow && <span className="section-title">{eyebrow}</span>}
-          <h1 className="text-2xl font-extrabold tracking-tight text-white sm:text-3xl">{title}</h1>
+          <h1 className="text-2xl font-extrabold tracking-tight text-foreground sm:text-3xl">{title}</h1>
           {description && <p className="max-w-2xl text-sm text-muted">{description}</p>}
         </div>
         {actions && <div className="flex shrink-0 items-center gap-3">{actions}</div>}
@@ -163,7 +163,7 @@ export function ProgressBar({ value, tone = 'primary', showLabel = false, classN
   const pct = Math.max(0, Math.min(100, value));
   return (
     <div className={cn('flex items-center gap-3', className)}>
-      <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-white/[0.06]">
+      <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-overlay/[0.06]">
         <div
           className="h-full rounded-full transition-all duration-700 ease-out"
           style={{ width: `${pct}%`, backgroundColor: toneHex[tone] }}
@@ -232,7 +232,7 @@ export function ScoreRing({
         />
       </svg>
       <div className="absolute inset-0 flex flex-col items-center justify-center">
-        <span className="data-value text-3xl font-extrabold text-white">
+        <span className="data-value text-3xl font-extrabold text-foreground">
           {clamped.toFixed(0)}
         </span>
         {label && <span className="mt-0.5 text-[10px] font-semibold uppercase tracking-widest text-muted">{label}</span>}
@@ -302,7 +302,7 @@ export function EmptyState({ icon, title, description, action, className }: Empt
           {icon}
         </div>
       )}
-      <h3 className="text-base font-semibold text-white">{title}</h3>
+      <h3 className="text-base font-semibold text-foreground">{title}</h3>
       {description && <p className="mt-2 max-w-md text-sm text-muted">{description}</p>}
       {action && <div className="mt-5">{action}</div>}
     </div>
@@ -333,11 +333,11 @@ export function SymbolErrorState({ symbol, message, onRetry, className }: Symbol
         <span className="text-lg font-black">!</span>
       </div>
       <div>
-        <h3 className="text-base font-bold text-white">Couldn't load {symbol}</h3>
+        <h3 className="text-base font-bold text-foreground">Couldn't load {symbol}</h3>
         <p className="mt-1.5 max-w-md text-sm text-muted">
           {message}. Check the ticker or search for the company again — try an NSE/BSE listing such
-          as <span className="text-slate-300">RELIANCE</span>, <span className="text-slate-300">INFY</span>{' '}
-          or <span className="text-slate-300">^NSEI</span>.
+          as <span className="text-body">RELIANCE</span>, <span className="text-body">INFY</span>{' '}
+          or <span className="text-body">^NSEI</span>.
         </p>
       </div>
       {onRetry && (
@@ -357,7 +357,7 @@ export function Skeleton({ className }: { className?: string }) {
   return (
     <div
       className={cn(
-        'animate-pulse rounded-lg bg-white/[0.05]',
+        'animate-pulse rounded-lg bg-overlay/[0.05]',
         className
       )}
     />
@@ -382,7 +382,7 @@ export function MetricGrid({ metrics, className }: MetricRowProps) {
           <span className="block text-[10px] font-semibold uppercase tracking-wider text-muted">
             {key.replace(/([A-Z])/g, ' $1').replace(/[_-]/g, ' ').trim()}
           </span>
-          <span className="data-value mt-1 block text-sm font-bold text-white">{String(value)}</span>
+          <span className="data-value mt-1 block text-sm font-bold text-foreground">{String(value)}</span>
         </div>
       ))}
     </div>

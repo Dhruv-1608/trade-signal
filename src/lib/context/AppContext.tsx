@@ -13,6 +13,12 @@ import React, {
 import { FactorWeights, DEFAULT_WEIGHTS } from '@/lib/trading/scoring';
 import { RiskConfig, DEFAULT_RISK_CONFIG } from '@/lib/trading/risk';
 import { getUniverse } from '@/lib/market/universe';
+import {
+  DEFAULT_THEME,
+  isThemeName,
+  THEME_STORAGE_KEY,
+  ThemeName,
+} from '@/lib/theme';
 
 const STORAGE_KEY = 'tradesignal:preferences:v1';
 const DEFAULT_WATCHLIST = getUniverse()
@@ -47,6 +53,8 @@ type AppState = {
   commandPaletteOpen: boolean;
   /** User-managed watchlist of symbols (persisted to localStorage). */
   watchlist: string[];
+  /** Active visual theme. */
+  theme: ThemeName;
 };
 
 type Action =
@@ -62,6 +70,7 @@ type Action =
   | { type: 'SET_COMMAND_PALETTE'; payload: boolean }
   | { type: 'ADD_TO_WATCHLIST'; payload: string }
   | { type: 'REMOVE_FROM_WATCHLIST'; payload: string }
+  | { type: 'SET_THEME'; payload: ThemeName }
   | { type: 'HYDRATE'; payload: Partial<AppState> };
 
 const initialState: AppState = {
@@ -73,6 +82,7 @@ const initialState: AppState = {
   toasts: [],
   commandPaletteOpen: false,
   watchlist: DEFAULT_WATCHLIST,
+  theme: DEFAULT_THEME,
 };
 
 function reducer(state: AppState, action: Action): AppState {
@@ -103,6 +113,8 @@ function reducer(state: AppState, action: Action): AppState {
         : { ...state, watchlist: [...state.watchlist, action.payload] };
     case 'REMOVE_FROM_WATCHLIST':
       return { ...state, watchlist: state.watchlist.filter((s) => s !== action.payload) };
+    case 'SET_THEME':
+      return { ...state, theme: action.payload };
     case 'HYDRATE':
       return { ...state, ...action.payload };
     default:
@@ -120,6 +132,7 @@ interface AppContextValue {
   resetRiskConfig: () => void;
   addToWatchlist: (symbol: string) => void;
   removeFromWatchlist: (symbol: string) => void;
+  setTheme: (theme: ThemeName) => void;
   toast: (message: string, tone?: ToastTone) => void;
   dismissToast: (id: number) => void;
   openCommandPalette: () => void;
@@ -132,6 +145,17 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const [state, dispatch] = useReducer(reducer, initialState);
   const toastId = useRef(1);
   const hydrated = useRef(false);
+
+  // Apply the current theme to <html> and persist it.
+  useEffect(() => {
+    const root = document.documentElement;
+    root.setAttribute('data-theme', state.theme);
+    try {
+      localStorage.setItem(THEME_STORAGE_KEY, state.theme);
+    } catch {
+      // storage unavailable
+    }
+  }, [state.theme]);
 
   // Load persisted preferences once on mount (client only).
   useEffect(() => {
@@ -148,6 +172,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
         if (Array.isArray(parsed.watchlist) && parsed.watchlist.length > 0) {
           patch.watchlist = parsed.watchlist;
         }
+        if (isThemeName(parsed.theme)) patch.theme = parsed.theme;
         dispatch({ type: 'HYDRATE', payload: patch });
       }
     } catch {
@@ -201,6 +226,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
         dispatch({ type: 'ADD_TO_WATCHLIST', payload: symbol.toUpperCase() }),
       removeFromWatchlist: (symbol) =>
         dispatch({ type: 'REMOVE_FROM_WATCHLIST', payload: symbol.toUpperCase() }),
+      setTheme: (theme) => dispatch({ type: 'SET_THEME', payload: theme }),
       toast,
       dismissToast,
       openCommandPalette: () => dispatch({ type: 'SET_COMMAND_PALETTE', payload: true }),

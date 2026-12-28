@@ -78,7 +78,7 @@ export function ScanTable({
         type="button"
         onClick={() => toggleSort(key)}
         className={cn(
-          'inline-flex items-center gap-1 transition-colors hover:text-white',
+          'inline-flex items-center gap-1 transition-colors hover:text-foreground',
           sortKey === key ? 'text-primary-light' : 'text-muted'
         )}
       >
@@ -101,7 +101,7 @@ export function ScanTable({
             <ScanSearch className="h-4 w-4" />
           </div>
           <div>
-            <h3 className="text-base font-bold text-white">Universe Scan</h3>
+            <h3 className="text-base font-bold text-foreground">Universe Scan</h3>
             <p className="mt-0.5 text-xs text-muted">
               Every supported NSE symbol ranked by composite score.
               {scannedAt && (
@@ -120,12 +120,12 @@ export function ScanTable({
             onChange={(e) => setQuery(e.target.value)}
             placeholder="Filter symbol / sector…"
             aria-label="Filter universe"
-            className="w-44 rounded-lg border border-border bg-surface px-3 py-1.5 text-xs text-white placeholder:text-muted focus:border-primary focus:outline-none sm:w-52"
+            className="w-44 rounded-lg border border-border bg-surface px-3 py-1.5 text-xs text-foreground placeholder:text-muted focus:border-primary focus:outline-none sm:w-52"
           />
           <button
             type="button"
             onClick={onRefresh}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-border bg-surface px-3 py-1.5 text-xs font-medium text-slate-300 transition-colors hover:border-border-strong hover:text-white"
+            className="inline-flex items-center gap-1.5 rounded-lg border border-border bg-surface px-3 py-1.5 text-xs font-medium text-body transition-colors hover:border-border-strong hover:text-foreground"
             aria-label="Refresh scan"
           >
             <RefreshCw className={cn('h-3.5 w-3.5', loading && 'animate-spin')} />
@@ -176,12 +176,12 @@ export function ScanTable({
                     onClick={() => onSelect(row.symbol)}
                     className={cn(
                       'cursor-pointer transition-colors',
-                      active ? 'bg-primary/[0.07]' : 'hover:bg-white/[0.025]'
+                      active ? 'bg-primary/[0.07]' : 'hover:bg-overlay/[0.025]'
                     )}
                   >
                     <td className="py-3 px-4">
                       <div className="flex items-center gap-2">
-                        <span className="font-mono text-sm font-semibold text-white">
+                        <span className="font-mono text-sm font-semibold text-foreground">
                           {row.symbol}
                         </span>
                         {active && <span className="h-1.5 w-1.5 rounded-full bg-primary-light" />}
@@ -191,7 +191,7 @@ export function ScanTable({
                       </span>
                     </td>
                     <td className="py-3 px-4 text-xs text-muted">{row.sector}</td>
-                    <td className="data-value py-3 px-4 text-right text-slate-200">
+                    <td className="data-value py-3 px-4 text-right text-body">
                       {formatINR(row.close, 2)}
                     </td>
                     <td

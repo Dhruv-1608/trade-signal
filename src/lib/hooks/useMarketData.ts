@@ -25,8 +25,59 @@ interface CacheEntry {
 /** Client-side dataset cache shared across hook instances. */
 const clientCache = new Map<string, CacheEntry>();
 
+const LAST_GOOD_KEY = 'tradesignal:last-good-dataset:v1';
+/** How long a persisted dataset is considered useful for an instant first paint. */
+const LAST_GOOD_MAX_AGE_MS = 12 * 60 * 60 * 1000;
+
 export function clearClientMarketCache() {
   clientCache.clear();
+  try {
+    localStorage.removeItem(LAST_GOOD_KEY);
+  } catch {
+    // ignore
+  }
+}
+
+interface PersistedDataset {
+  key: string;
+  fetchedAt: number;
+  dataset: StockDataset;
+}
+
+/**
+ * Restores the most recently fetched dataset from localStorage so a cold
+ * reload paints real data immediately while the network refresh runs.
+ */
+function restoreLastGood(key: string): CacheEntry | null {
+  try {
+    const raw = localStorage.getItem(LAST_GOOD_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as PersistedDataset;
+    if (parsed.key !== key) return null;
+    if (Date.now() - parsed.fetchedAt > LAST_GOOD_MAX_AGE_MS) return null;
+    if (!Array.isArray(parsed.dataset?.candles) || parsed.dataset.candles.length < 50) return null;
+    return {
+      dataset: parsed.dataset,
+      live: parsed.dataset.isLive === true,
+      cached: true,
+      fetchedAt: new Date(parsed.fetchedAt).toISOString(),
+    };
+  } catch {
+    return null;
+  }
+}
+
+function persistLastGood(key: string, entry: CacheEntry) {
+  try {
+    const payload: PersistedDataset = {
+      key,
+      fetchedAt: entry.fetchedAt ? Date.parse(entry.fetchedAt) || Date.now() : Date.now(),
+      dataset: entry.dataset,
+    };
+    localStorage.setItem(LAST_GOOD_KEY, JSON.stringify(payload));
+  } catch {
+    // Storage may be full or unavailable; non-fatal.
+  }
 }
 
 /**
@@ -50,7 +101,14 @@ export function useMarketData(symbol: string, range: string = '5y'): MarketDataS
 
   useEffect(() => {
     // Serve from cache when available and not force-refreshing.
-    const hit = clientCache.get(key);
+    let hit = clientCache.get(key);
+    if (!hit && nonce === 0) {
+      const restored = restoreLastGood(key);
+      if (restored) {
+        clientCache.set(key, restored);
+        hit = restored;
+      }
+    }
     if (hit && nonce === 0) {
       setDataset(hit.dataset);
       setLive(hit.live);
@@ -100,6 +158,8 @@ export function useMarketData(symbol: string, range: string = '5y'): MarketDataS
           fetchedAt: json.meta?.fetchedAt ?? new Date().toISOString(),
         };
         clientCache.set(key, next);
+        // Persist live datasets so a cold reload paints instantly.
+        if (next.live) persistLastGood(key, next);
 
         if (!cancelled && id === requestId.current) {
           setDataset(next.dataset);

@@ -38,7 +38,7 @@ export function Watchlist() {
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div className="flex items-center gap-2">
           <Star className="h-4 w-4 text-warning" />
-          <h3 className="text-sm font-bold text-white">Watchlist</h3>
+          <h3 className="text-sm font-bold text-foreground">Watchlist</h3>
           <span className="text-[11px] text-muted">{state.watchlist.length} symbols</span>
         </div>
 
@@ -59,7 +59,7 @@ export function Watchlist() {
             <button
               type="button"
               onClick={() => setAdding(true)}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-border bg-surface px-2.5 py-1.5 text-[11px] font-medium text-slate-300 transition-colors hover:border-border-strong hover:text-white"
+              className="inline-flex items-center gap-1.5 rounded-lg border border-border bg-surface px-2.5 py-1.5 text-[11px] font-medium text-body transition-colors hover:border-border-strong hover:text-foreground"
             >
               <Plus className="h-3.5 w-3.5" />
               Add symbol
@@ -69,7 +69,7 @@ export function Watchlist() {
             <button
               type="button"
               onClick={() => setAdding(false)}
-              className="text-[11px] text-muted hover:text-white"
+              className="text-[11px] text-muted hover:text-foreground"
             >
               Cancel
             </button>
@@ -101,7 +101,7 @@ export function Watchlist() {
                 className="flex items-center gap-2 text-left"
                 aria-pressed={active}
               >
-                <span className="font-mono text-xs font-semibold text-white">{sym}</span>
+                <span className="font-mono text-xs font-semibold text-foreground">{sym}</span>
                 {info ? (
                   <>
                     <span className={cn('data-value text-[11px] font-bold', toneText[tone])}>
@@ -117,7 +117,7 @@ export function Watchlist() {
                     </span>
                   </>
                 ) : loading ? (
-                  <span className="h-3 w-8 animate-pulse rounded bg-white/[0.06]" />
+                  <span className="h-3 w-8 animate-pulse rounded bg-overlay/[0.06]" />
                 ) : (
                   <span className="text-[10px] text-muted">—</span>
                 )}
