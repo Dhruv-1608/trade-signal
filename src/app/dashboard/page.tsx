@@ -13,12 +13,20 @@ import { evaluateRisk, DEFAULT_RISK_CONFIG } from '@/lib/trading/risk';
 import { ShieldCheck, AlertTriangle, Layers, BarChart3 } from 'lucide-react';
 import { TradeChart } from '@/components/charts/TradeChart';
 import { runBacktestSimulation } from '@/lib/backtest/engine';
+import { fetchLiveStockData } from '@/lib/market/api';
 
 export default function DashboardPage() {
   const symbols = getSupportedSymbols();
   const [selectedSymbol, setSelectedSymbol] = useState(symbols[0]);
+  const [liveData, setLiveData] = useState<any>(null);
 
   const dataset = useMemo(() => loadStockDataset(selectedSymbol), [selectedSymbol]);
+  
+  // Fetch live data
+  React.useEffect(() => {
+    fetchLiveStockData(selectedSymbol).then(setLiveData);
+  }, [selectedSymbol]);
+
   const latestIndex = dataset.candles.length - 1;
   const latestCandle = dataset.candles[latestIndex];
 
@@ -56,7 +64,10 @@ export default function DashboardPage() {
             </span>
           </div>
           <p className="text-sm text-muted mt-1">
-            Dataset Date: <span className="text-white font-medium">{latestCandle.date}</span> &bull; Source: {dataset.dataSource}
+            Dataset Date: <span className="text-white font-medium">{latestCandle.date}</span> 
+            {liveData && (
+               <span className="text-positive ml-2">&bull; Live Data: {liveData.dataSource}</span>
+            )}
           </p>
         </div>
 
