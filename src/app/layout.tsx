@@ -19,10 +19,12 @@ export const metadata: Metadata = {
 
 export const viewport: Viewport = {
   themeColor: [
-    { media: '(prefers-color-scheme: dark)', color: '#070b14' },
-    { media: '(prefers-color-scheme: light)', color: '#f8fafc' },
+    { media: '(prefers-color-scheme: dark)', color: '#0b0c0e' },
+    { media: '(prefers-color-scheme: light)', color: '#f7f5f0' },
   ],
   colorScheme: 'dark light',
+  width: 'device-width',
+  initialScale: 1,
 };
 
 export default function RootLayout({
@@ -39,26 +41,29 @@ export default function RootLayout({
       <body className="flex min-h-screen flex-col bg-background text-foreground antialiased">
         <AppProvider>
           <ErrorBoundary>
-            {/* Ambient background grid */}
-            <div
-              aria-hidden="true"
-              className="pointer-events-none fixed inset-0 -z-10 grid-pattern opacity-60"
-            />
+            <a
+              href="#main-content"
+              className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[120] focus:rounded-lg focus:border focus:border-border-strong focus:bg-card focus:px-4 focus:py-2 focus:text-sm focus:text-foreground"
+            >
+              Skip to content
+            </a>
             <Navbar />
-            <main className="flex-1">{children}</main>
-            <footer className="mt-16 border-t border-border/70 bg-background/60 backdrop-blur">
-              <div className="mx-auto flex max-w-7xl flex-col items-center justify-between gap-4 px-4 py-7 text-xs text-muted sm:flex-row sm:px-6 lg:px-8">
-                <div className="flex items-center gap-2.5">
-                  <span className="flex h-6 w-6 items-center justify-center rounded-md bg-brand-gradient text-[10px] font-black text-foreground">
+            <main id="main-content" className="flex-1">
+              {children}
+            </main>
+            <footer className="mt-20 border-t border-border">
+              <div className="mx-auto flex max-w-7xl flex-col gap-4 px-4 py-8 text-xs text-muted sm:flex-row sm:items-center sm:justify-between sm:px-6 lg:px-8">
+                <div className="flex items-center gap-3">
+                  <span className="flex h-6 w-6 items-center justify-center rounded border border-border-strong font-mono text-[10px] font-semibold text-primary-light">
                     TS
                   </span>
                   <span>
-                    <span className="font-semibold text-foreground">TradeSignal</span>
-                    <span className="mx-1.5 text-border-strong">/</span>
+                    <span className="font-medium text-body">TradeSignal</span>
+                    <span className="mx-2 text-border-strong">/</span>
                     Open-source NSE analytics
                   </span>
                 </div>
-                <span className="text-center sm:text-right">
+                <span className="leading-relaxed sm:text-right">
                   Simulated quantitative trading system · Educational use · No real money
                 </span>
               </div>

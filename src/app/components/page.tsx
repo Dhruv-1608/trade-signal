@@ -78,9 +78,9 @@ export default function ComponentsPage() {
       <section className="space-y-4">
         <SectionHeading eyebrow="Foundations" title="Typography" />
         <Card className="space-y-4">
-          <p className="text-3xl font-extrabold tracking-tight text-foreground">Heading 1</p>
-          <p className="text-2xl font-bold tracking-tight text-foreground">Heading 2</p>
-          <p className="text-lg font-bold text-foreground">Heading 3</p>
+          <p className="font-serif text-3xl font-semibold tracking-tight text-foreground">Heading 1</p>
+          <p className="font-serif text-2xl font-semibold tracking-tight text-foreground">Heading 2</p>
+          <p className="font-serif text-lg font-semibold text-foreground">Heading 3</p>
           <p className="text-base text-body">
             Body text — used for descriptions, explanations and prose in the interface.
           </p>
@@ -179,7 +179,7 @@ export default function ComponentsPage() {
               value={progress}
               onChange={(e) => setProgress(Number(e.target.value))}
               aria-label="Progress value"
-              className="h-1.5 w-full cursor-pointer appearance-none rounded-full bg-overlay/[0.08] accent-primary [&::-webkit-slider-thumb]:h-3.5 [&::-webkit-slider-thumb]:w-3.5 [&::-webkit-slider-thumb]:appearance-none [&::-webkit-slider-thumb]:rounded-full [&::-webkit-slider-thumb]:bg-primary-light"
+              className="range"
             />
             <ProgressBar value={progress} tone="positive" showLabel className="mt-2" />
             <ProgressBar value={82} tone="positive" className="mt-2" />
@@ -206,7 +206,7 @@ export default function ComponentsPage() {
           <Card className="flex items-center justify-between gap-4">
             <div>
               <span className="section-title block">Composite score trend</span>
-              <span className="data-value mt-1 block text-2xl font-extrabold text-foreground">
+              <span className="data-value mt-1 block text-2xl font-semibold text-foreground">
                 +36 pts
               </span>
             </div>

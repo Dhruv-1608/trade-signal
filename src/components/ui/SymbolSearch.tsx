@@ -106,7 +106,7 @@ export function SymbolSearch({
             requestAnimationFrame(() => inputRef.current?.focus());
           }}
           className={cn(
-            'inline-flex items-center gap-2 rounded-xl border border-border bg-surface text-left transition-colors hover:border-border-strong focus:border-primary focus:outline-none',
+            'inline-flex items-center gap-2 rounded-lg border border-border bg-surface text-left transition-colors hover:border-border-strong focus:border-primary focus:outline-none',
             compact ? 'px-3 py-2' : 'px-3.5 py-2.5'
           )}
           aria-label={`${label}: ${value}. Click to search and change.`}
@@ -124,7 +124,7 @@ export function SymbolSearch({
       {/* Open state: search input */}
       {open && (
         <div className="relative">
-          <div className="flex items-center gap-2 rounded-xl border border-primary/40 bg-surface px-3.5 py-2.5 shadow-glow">
+          <div className="flex items-center gap-2 rounded-lg border border-primary/50 bg-surface px-3.5 py-2.5">
             <Search className="h-3.5 w-3.5 shrink-0 text-primary-light" />
             <input
               ref={inputRef}
@@ -150,7 +150,7 @@ export function SymbolSearch({
           <div
             role="listbox"
             aria-label="Search results"
-            className="absolute left-0 top-full z-50 mt-1.5 max-h-80 w-full min-w-[300px] overflow-y-auto rounded-xl border border-border-strong bg-card shadow-2xl"
+            className="absolute left-0 top-full z-50 mt-1.5 max-h-80 w-[min(340px,calc(100vw-2rem))] overflow-y-auto rounded-lg border border-border-strong bg-card shadow-2xl"
           >
             {query.trim().length === 0 && (
               <p className="px-3.5 py-3 text-xs text-muted">
@@ -184,8 +184,8 @@ export function SymbolSearch({
                 className={cn(
                   'flex w-full items-center gap-2.5 border-t border-border px-3.5 py-2.5 text-left text-sm transition-colors',
                   activeIndex === results.length
-                    ? 'bg-primary/15 text-foreground'
-                    : 'text-body hover:bg-overlay/[0.04]'
+                    ? 'bg-raised text-foreground'
+                    : 'text-body hover:bg-raised/60'
                 )}
               >
                 <CornerDownLeft className="h-3.5 w-3.5 text-muted" />
@@ -225,7 +225,7 @@ function ResultRow({
       onClick={onSelect}
       className={cn(
         'flex w-full items-center gap-3 px-3.5 py-2.5 text-left transition-colors',
-        active ? 'bg-primary/15 text-foreground' : 'text-body hover:bg-overlay/[0.04]'
+        active ? 'bg-raised text-foreground' : 'text-body hover:bg-raised/60'
       )}
     >
       <span className="min-w-0 flex-1">

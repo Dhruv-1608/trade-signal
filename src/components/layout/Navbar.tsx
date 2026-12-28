@@ -3,38 +3,28 @@
 import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import {
-  Activity,
-  BarChart3,
-  BookOpen,
-  Cpu,
-  Layers,
-  Menu,
-  Search,
-  ShieldAlert,
-  X,
-} from 'lucide-react';
+import { Menu, Search, X } from 'lucide-react';
 import { useApp } from '@/lib/context/AppContext';
 import { ThemeToggle } from '@/components/layout/ThemeToggle';
 import { cn } from '@/lib/utils';
 
 const navItems = [
-  { name: 'Dashboard', href: '/dashboard', icon: Activity },
-  { name: 'Factors', href: '/factors', icon: Layers },
-  { name: 'Backtest', href: '/backtest', icon: BarChart3 },
-  { name: 'Risk', href: '/risk', icon: ShieldAlert },
-  { name: 'Research', href: '/research', icon: Cpu },
-  { name: 'Methodology', href: '/methodology', icon: BookOpen },
+  { name: 'Dashboard', href: '/dashboard' },
+  { name: 'Factors', href: '/factors' },
+  { name: 'Backtest', href: '/backtest' },
+  { name: 'Risk', href: '/risk' },
+  { name: 'Research', href: '/research' },
+  { name: 'Methodology', href: '/methodology' },
 ];
 
 export function Navbar() {
   const pathname = usePathname();
-  const { state, openCommandPalette } = useApp();
+  const { openCommandPalette } = useApp();
   const [open, setOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
 
   useEffect(() => {
-    const onScroll = () => setScrolled(window.scrollY > 8);
+    const onScroll = () => setScrolled(window.scrollY > 4);
     onScroll();
     window.addEventListener('scroll', onScroll, { passive: true });
     return () => window.removeEventListener('scroll', onScroll);
@@ -48,32 +38,35 @@ export function Navbar() {
   return (
     <header
       className={cn(
-        'sticky top-0 z-50 border-b transition-all duration-300',
-        scrolled
-          ? 'border-border/80 bg-background/80 backdrop-blur-xl'
-          : 'border-transparent bg-background/40 backdrop-blur-md'
+        'sticky top-0 z-50 border-b transition-colors duration-200',
+        scrolled || open
+          ? 'border-border bg-background/92 backdrop-blur-xl'
+          : 'border-border/60 bg-background/80 backdrop-blur-md'
       )}
     >
-      <div className="mx-auto flex h-16 max-w-7xl items-center justify-between px-4 sm:px-6 lg:px-8">
+      <div className="mx-auto flex h-14 max-w-7xl items-center justify-between gap-3 px-4 sm:px-6 lg:px-8">
         {/* Brand */}
-        <Link href="/" className="group flex items-center gap-3" aria-label="TradeSignal home">
-          <div className="relative flex h-9 w-9 items-center justify-center rounded-xl bg-brand-gradient shadow-lg shadow-primary/30 transition-transform duration-200 group-hover:scale-105">
-            <Activity className="h-4.5 w-4.5 text-foreground" strokeWidth={2.5} style={{ width: 18, height: 18 }} />
-          </div>
-          <div className="leading-tight">
-            <span className="block text-[15px] font-bold tracking-tight text-foreground">
-              Trade<span className="text-primary-light">Signal</span>
+        <Link
+          href="/"
+          className="group flex shrink-0 items-center gap-2.5"
+          aria-label="TradeSignal home"
+        >
+          <span className="flex h-8 w-8 items-center justify-center rounded-lg border border-border-strong bg-card font-serif text-[15px] font-semibold leading-none text-primary-light transition-colors group-hover:border-primary/60">
+            T
+          </span>
+          <span className="flex flex-col leading-none">
+            <span className="font-serif text-[16px] font-semibold tracking-tight text-foreground">
+              TradeSignal
             </span>
-            <span className="block text-[10px] font-medium uppercase tracking-[0.16em] text-muted">
+            <span className="mt-1 hidden text-[9.5px] font-medium uppercase tracking-[0.18em] text-muted sm:block">
               Five factors · one decision
             </span>
-          </div>
+          </span>
         </Link>
 
         {/* Desktop nav */}
-        <nav className="hidden items-center gap-1 lg:flex" aria-label="Primary">
+        <nav className="hidden items-center gap-0.5 lg:flex" aria-label="Primary">
           {navItems.map((item) => {
-            const Icon = item.icon;
             const isActive = pathname === item.href || pathname.startsWith(`${item.href}/`);
             return (
               <Link
@@ -81,21 +74,13 @@ export function Navbar() {
                 href={item.href}
                 aria-current={isActive ? 'page' : undefined}
                 className={cn(
-                  'group relative flex items-center gap-2 rounded-lg px-3 py-2 text-sm font-medium transition-all duration-200',
-                  isActive
-                    ? 'bg-primary/10 text-primary-light'
-                    : 'text-muted hover:bg-overlay/[0.04] hover:text-foreground'
+                  'relative px-3 py-2 text-[13px] font-medium transition-colors',
+                  isActive ? 'text-foreground' : 'text-muted hover:text-foreground'
                 )}
               >
-                <Icon
-                  className={cn(
-                    'h-4 w-4 transition-colors',
-                    isActive ? 'text-primary-light' : 'text-muted group-hover:text-foreground'
-                  )}
-                />
-                <span>{item.name}</span>
+                {item.name}
                 {isActive && (
-                  <span className="absolute inset-x-3 -bottom-[9px] h-0.5 rounded-full bg-primary-light" />
+                  <span className="absolute inset-x-3 -bottom-[13px] h-px bg-primary" />
                 )}
               </Link>
             );
@@ -103,65 +88,79 @@ export function Navbar() {
         </nav>
 
         {/* Right side */}
-        <div className="hidden items-center gap-3 lg:flex">
+        <div className="hidden items-center gap-2 lg:flex">
           <button
             type="button"
             onClick={openCommandPalette}
-            className="flex items-center gap-2 rounded-lg border border-border bg-surface px-3 py-1.5 text-xs text-muted transition-colors hover:border-border-strong hover:text-body"
+            className="flex items-center gap-2 rounded-lg border border-border bg-surface px-2.5 py-1.5 text-[12px] text-muted transition-colors hover:border-border-strong hover:text-body"
             aria-label="Open command palette"
           >
             <Search className="h-3.5 w-3.5" />
-            <span>Search…</span>
-            <kbd className="ml-1 rounded border border-border-strong bg-card px-1 py-0.5 text-[10px]">
+            <span className="hidden xl:inline">Search</span>
+            <kbd className="rounded border border-border bg-card px-1 py-0.5 font-mono text-[10px] text-muted">
               ⌘K
             </kbd>
           </button>
           <ThemeToggle />
-          <span className="hidden text-xs text-muted xl:inline" title="Active symbol">
-            {state.selectedSymbol}
-          </span>
         </div>
 
-        {/* Mobile toggle */}
-        <button
-          type="button"
-          onClick={() => setOpen((v) => !v)}
-          aria-label={open ? 'Close navigation menu' : 'Open navigation menu'}
-          aria-expanded={open}
-          className="flex h-10 w-10 items-center justify-center rounded-xl border border-border bg-card/70 text-body transition-colors hover:border-border-strong hover:text-foreground lg:hidden"
-        >
-          {open ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
-        </button>
+        {/* Mobile controls */}
+        <div className="flex items-center gap-1.5 lg:hidden">
+          <button
+            type="button"
+            onClick={openCommandPalette}
+            aria-label="Open command palette"
+            className="flex h-9 w-9 items-center justify-center rounded-lg border border-border bg-card/70 text-body transition-colors hover:text-foreground"
+          >
+            <Search className="h-4 w-4" />
+          </button>
+          <button
+            type="button"
+            onClick={() => setOpen((v) => !v)}
+            aria-label={open ? 'Close navigation menu' : 'Open navigation menu'}
+            aria-expanded={open}
+            className="flex h-9 w-9 items-center justify-center rounded-lg border border-border bg-card/70 text-body transition-colors hover:text-foreground"
+          >
+            {open ? <X className="h-4 w-4" /> : <Menu className="h-4 w-4" />}
+          </button>
+        </div>
       </div>
 
       {/* Mobile nav */}
       <div
         className={cn(
-          'overflow-hidden border-t border-border/60 bg-background/95 backdrop-blur-xl transition-[max-height,opacity] duration-300 lg:hidden',
-          open ? 'max-h-[420px] opacity-100' : 'max-h-0 opacity-0'
+          'overflow-hidden border-t border-border bg-background transition-[max-height,opacity] duration-300 lg:hidden',
+          open ? 'max-h-[420px] opacity-100' : 'max-h-0 border-t-0 opacity-0'
         )}
       >
-        <nav className="mx-auto grid max-w-7xl gap-1 px-4 py-3 sm:px-6" aria-label="Mobile">
-          {navItems.map((item) => {
-            const Icon = item.icon;
-            const isActive = pathname === item.href || pathname.startsWith(`${item.href}/`);
-            return (
-              <Link
-                key={item.name}
-                href={item.href}
-                aria-current={isActive ? 'page' : undefined}
-                className={cn(
-                  'flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition-colors',
-                  isActive
-                    ? 'bg-primary/10 text-primary-light'
-                    : 'text-muted hover:bg-overlay/[0.04] hover:text-foreground'
-                )}
-              >
-                <Icon className="h-4 w-4" />
-                <span>{item.name}</span>
-              </Link>
-            );
-          })}
+        <nav className="mx-auto max-w-7xl px-4 py-3 sm:px-6" aria-label="Mobile">
+          <ul className="divide-y divide-border/70">
+            {navItems.map((item, index) => {
+              const isActive = pathname === item.href || pathname.startsWith(`${item.href}/`);
+              return (
+                <li key={item.name}>
+                  <Link
+                    href={item.href}
+                    aria-current={isActive ? 'page' : undefined}
+                    className={cn(
+                      'flex items-center justify-between py-3 text-sm font-medium transition-colors',
+                      isActive ? 'text-primary-light' : 'text-body hover:text-foreground'
+                    )}
+                  >
+                    <span className="flex items-center gap-3">
+                      <span className="index-num">{String(index + 1).padStart(2, '0')}</span>
+                      {item.name}
+                    </span>
+                    {isActive && <span className="h-1 w-1 rounded-full bg-primary" />}
+                  </Link>
+                </li>
+              );
+            })}
+          </ul>
+          <div className="mt-3 flex items-center justify-between border-t border-border pt-3">
+            <span className="text-[10.5px] uppercase tracking-[0.15em] text-muted">Theme</span>
+            <ThemeToggle />
+          </div>
         </nav>
       </div>
     </header>

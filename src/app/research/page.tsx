@@ -195,7 +195,7 @@ export default function ResearchPage() {
         }
       />
 
-      <div className="flex flex-wrap items-center gap-x-5 gap-y-1.5 rounded-xl border border-border bg-surface/60 px-4 py-2.5 text-[11px] text-muted">
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 border-y border-border py-2.5 text-[11px] text-muted">
         <span className="flex items-center gap-1.5">
           {live ? (
             <Wifi className="h-3.5 w-3.5 text-positive" />
@@ -212,7 +212,7 @@ export default function ResearchPage() {
       <div className="grid grid-cols-1 gap-5 lg:grid-cols-3">
         <Card>
           <span className="section-title">Baseline · Full model</span>
-          <div className={cn('data-value mt-2 text-3xl font-extrabold', toneText[pnlTone(baseline.summary.netReturnPct)])}>
+          <div className={cn('data-value mt-2 text-[28px] font-semibold leading-none', toneText[pnlTone(baseline.summary.netReturnPct)])}>
             {formatPct(baseline.summary.netReturnPct)}
           </div>
           <p className="mt-2 text-xs text-muted">
@@ -223,7 +223,7 @@ export default function ResearchPage() {
 
         <Card>
           <span className="section-title">Most influential factor</span>
-          <div className="mt-2 text-xl font-extrabold text-foreground">
+          <div className="mt-2 font-serif text-[22px] font-semibold leading-tight text-foreground">
             {mostImpactful ? mostImpactful.experimentName.replace('Without ', '') : '—'}
           </div>
           {mostImpactful && (
@@ -292,9 +292,9 @@ export default function ResearchPage() {
                 tickLine={false}
                 axisLine={{ stroke: palette.axisLine }}
                 interval={0}
-                angle={-18}
+                angle={-30}
                 textAnchor="end"
-                height={68}
+                height={84}
                 tickMargin={8}
               />
               <YAxis
@@ -310,7 +310,7 @@ export default function ResearchPage() {
                   if (!active || !payload || payload.length === 0) return null;
                   const p = payload[0].payload;
                   return (
-                    <div className="min-w-[190px] rounded-xl border border-border-strong bg-card/95 p-3 text-xs shadow-2xl backdrop-blur">
+                    <div className="min-w-[190px] rounded-lg border border-border-strong bg-card/95 p-3 text-xs shadow-2xl backdrop-blur">
                       <p className="font-semibold text-foreground">{p.fullName}</p>
                       <p className={cn('mt-1 font-mono font-bold', toneText[pnlTone(p.returnPct)])}>
                         Net return {formatPct(p.returnPct)}
@@ -359,7 +359,7 @@ export default function ResearchPage() {
                 step={0.05}
                 value={trainFraction}
                 onChange={(e) => setTrainFraction(Number(e.target.value))}
-                className="h-1.5 w-32 cursor-pointer appearance-none rounded-full bg-overlay/[0.08] accent-primary [&::-webkit-slider-thumb]:h-3 [&::-webkit-slider-thumb]:w-3 [&::-webkit-slider-thumb]:appearance-none [&::-webkit-slider-thumb]:rounded-full [&::-webkit-slider-thumb]:bg-primary-light"
+                className="range w-32"
               />
               <span className="data-value w-8 text-primary-light">{Math.round(trainFraction * 100)}%</span>
             </label>
@@ -421,7 +421,7 @@ export default function ResearchPage() {
                 step={100}
                 value={mcIterations}
                 onChange={(e) => setMcIterations(Number(e.target.value))}
-                className="h-1.5 w-32 cursor-pointer appearance-none rounded-full bg-overlay/[0.08] accent-primary [&::-webkit-slider-thumb]:h-3 [&::-webkit-slider-thumb]:w-3 [&::-webkit-slider-thumb]:appearance-none [&::-webkit-slider-thumb]:rounded-full [&::-webkit-slider-thumb]:bg-primary-light"
+                className="range w-32"
               />
               <span className="data-value w-10 text-primary-light">{mcIterations}</span>
             </label>
@@ -605,7 +605,10 @@ export default function ResearchPage() {
                               w === 0 ? 'bg-negative/10 text-negative line-through' : 'bg-overlay/[0.04] text-muted'
                             )}
                           >
-                            {factor.slice(0, 3)} {(w * 100).toFixed(0)}%
+                            {factor === 'volume' ? 'volume'
+                              : factor === 'volatility' ? 'atr'
+                              : factor.slice(0, 3)}{' '}
+                            {(w * 100).toFixed(0)}%
                           </span>
                         ))}
                       </span>

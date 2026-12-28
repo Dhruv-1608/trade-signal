@@ -30,6 +30,7 @@ module.exports = {
           light: token("primary-light"),
           dark: token("primary-dark"),
         },
+        "on-primary": token("on-primary"),
         accent: token("accent"),
         positive: token("positive"),
         negative: token("negative"),
@@ -46,6 +47,14 @@ module.exports = {
           "Roboto",
           "sans-serif",
         ],
+        serif: [
+          "Iowan Old Style",
+          "Palatino Linotype",
+          "Palatino",
+          "Book Antiqua",
+          "Georgia",
+          "serif",
+        ],
         mono: [
           "JetBrains Mono",
           "ui-monospace",
@@ -57,21 +66,19 @@ module.exports = {
       },
       boxShadow: {
         card:
-          "0 1px 0 0 rgb(var(--c-overlay) / 0.03) inset, 0 20px 40px -24px rgb(var(--c-shadow) / 0.8)",
-        glow: "0 0 0 1px rgb(var(--c-primary) / 0.25), 0 12px 40px -12px rgb(var(--c-primary) / 0.45)",
-        "glow-positive": "0 12px 40px -16px rgb(var(--c-positive) / 0.55)",
-        "glow-negative": "0 12px 40px -16px rgb(var(--c-negative) / 0.55)",
+          "0 1px 0 0 rgb(var(--c-overlay) / 0.02) inset, 0 12px 28px -24px rgb(var(--c-shadow) / 0.5)",
+        glow: "0 0 0 1px rgb(var(--c-primary) / 0.35)",
+        "glow-positive": "0 10px 30px -18px rgb(var(--c-positive) / 0.5)",
+        "glow-negative": "0 10px 30px -18px rgb(var(--c-negative) / 0.5)",
       },
       backgroundImage: {
-        "grid-fade":
-          "radial-gradient(circle at 50% 0%, rgb(var(--c-primary) / 0.14), transparent 55%)",
-        "card-sheen":
-          "linear-gradient(140deg, rgb(var(--c-overlay) / 0.05) 0%, rgb(var(--c-overlay) / 0) 45%)",
-        "brand-gradient": "linear-gradient(135deg, #3b82f6 0%, #22d3ee 100%)",
+        "grid-fade": "none",
+        "card-sheen": "none",
+        "brand-gradient": "linear-gradient(135deg, rgb(var(--c-primary)) 0%, rgb(var(--c-primary-dark)) 100%)",
       },
       keyframes: {
         "fade-up": {
-          "0%": { opacity: "0", transform: "translateY(12px)" },
+          "0%": { opacity: "0", transform: "translateY(8px)" },
           "100%": { opacity: "1", transform: "translateY(0)" },
         },
         "pulse-soft": {
@@ -84,7 +91,7 @@ module.exports = {
         },
       },
       animation: {
-        "fade-up": "fade-up 0.5s cubic-bezier(0.16, 1, 0.3, 1) both",
+        "fade-up": "fade-up 0.4s cubic-bezier(0.2, 0.7, 0.2, 1) both",
         "pulse-soft": "pulse-soft 2.4s ease-in-out infinite",
         shimmer: "shimmer 2s linear infinite",
       },

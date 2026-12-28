@@ -248,7 +248,7 @@ export default function RiskPage() {
       {dataset && (
         <>
       {/* Data provenance strip */}
-      <div className="flex flex-wrap items-center gap-x-5 gap-y-1.5 rounded-xl border border-border bg-surface/60 px-4 py-2.5 text-[11px] text-muted">
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 border-y border-border py-2.5 text-[11px] text-muted">
         <span className="flex items-center gap-1.5">
           {live ? (
             <Wifi className="h-3.5 w-3.5 text-positive" />
@@ -268,19 +268,19 @@ export default function RiskPage() {
         {metrics.map((m) => {
           const Icon = m.icon;
           return (
-            <Card key={m.label} className="group transition-all duration-200 hover:-translate-y-0.5">
+            <Card key={m.label}>
               <div className="flex items-start justify-between gap-3">
                 <div className="min-w-0">
                   <span className="section-title block">{m.label}</span>
-                  <div className="data-value mt-2 text-3xl font-extrabold tracking-tight text-foreground">
+                  <div className="data-value mt-2 text-[26px] font-semibold leading-none tracking-tight text-foreground">
                     {m.value}
                   </div>
                 </div>
-                <div className={cn('flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border', toneClass[m.tone])}>
-                  <Icon className="h-5 w-5" />
+                <div className={cn('flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border', toneClass[m.tone])}>
+                  <Icon className="h-4 w-4" />
                 </div>
               </div>
-              <p className="mt-2 text-xs text-muted">{m.sub}</p>
+              <p className="mt-2.5 text-[11.5px] leading-relaxed text-muted">{m.sub}</p>
               <ProgressBar value={Math.min(100, Math.max(0, m.bar))} tone={m.tone} className="mt-4" />
             </Card>
           );
@@ -321,7 +321,7 @@ export default function RiskPage() {
                   value={value}
                   onChange={(e) => handleSlider(s.key, Number(e.target.value))}
                   aria-label={s.label}
-                  className="h-1.5 w-full cursor-pointer appearance-none rounded-full bg-overlay/[0.08] accent-primary [&::-webkit-slider-thumb]:h-3.5 [&::-webkit-slider-thumb]:w-3.5 [&::-webkit-slider-thumb]:appearance-none [&::-webkit-slider-thumb]:rounded-full [&::-webkit-slider-thumb]:bg-primary-light [&::-webkit-slider-thumb]:shadow-[0_0_0_3px_rgba(59,130,246,0.2)]"
+                  className="range"
                 />
                 <p className="mt-1 text-[11px] text-muted">{s.description}</p>
               </div>
@@ -363,9 +363,9 @@ export default function RiskPage() {
               { label: 'Sharpe', value: preview.sharpeRatio },
               { label: 'Profit Factor', value: preview.profitFactor },
             ].map((item) => (
-              <div key={item.label} className="rounded-xl border border-border bg-surface px-3.5 py-3">
+              <div key={item.label} className="rounded-lg border border-border bg-surface px-3.5 py-3">
                 <span className="section-title block">{item.label}</span>
-                <span className="data-value mt-1.5 block text-lg font-bold text-foreground">
+                <span className="data-value mt-1.5 block text-[17px] font-semibold text-foreground">
                   {item.value}
                 </span>
               </div>

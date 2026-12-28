@@ -39,7 +39,7 @@ export function ThemeToggle({ className }: { className?: string }) {
             className={cn(
               'rounded-md p-1.5 transition-colors',
               active
-                ? 'bg-primary/15 text-primary-light'
+                ? 'bg-raised text-primary-light'
                 : 'text-muted hover:text-foreground'
             )}
           >

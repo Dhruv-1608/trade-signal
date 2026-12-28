@@ -72,17 +72,17 @@ export const toneBg: Record<Tone, string> = {
   positive: 'bg-positive/10 border-positive/25',
   negative: 'bg-negative/10 border-negative/25',
   warning: 'bg-warning/10 border-warning/25',
-  neutral: 'bg-white/[0.04] border-border',
+  neutral: 'bg-overlay/[0.04] border-border',
   primary: 'bg-primary/10 border-primary/25',
   accent: 'bg-accent/10 border-accent/25',
 };
 
 /** Hex colors for a tone (for SVG/Recharts usage). */
 export const toneHex: Record<Tone, string> = {
-  positive: '#10b981',
-  negative: '#f43f5e',
-  warning: '#f59e0b',
-  neutral: '#64748b',
-  primary: '#3b82f6',
-  accent: '#22d3ee',
+  positive: '#58a078',
+  negative: '#c2615c',
+  warning: '#c9924e',
+  neutral: '#8b8d93',
+  primary: '#c6a15b',
+  accent: '#7fa69a',
 };

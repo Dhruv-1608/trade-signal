@@ -28,8 +28,8 @@ export class ErrorBoundary extends Component<Props, State> {
       return (
         <div className="mx-auto my-16 max-w-xl px-4">
           <div className="card overflow-hidden p-8 text-center">
-            <div className="mx-auto mb-5 flex h-14 w-14 items-center justify-center rounded-2xl border border-negative/25 bg-negative/10 text-negative">
-              <AlertTriangle className="h-7 w-7" />
+            <div className="mx-auto mb-5 flex h-11 w-11 items-center justify-center rounded-full border border-negative/25 text-negative">
+              <AlertTriangle className="h-5 w-5" />
             </div>
             <h2 className="text-xl font-bold text-foreground">Something went wrong</h2>
             <p className="mt-2 text-sm text-muted">

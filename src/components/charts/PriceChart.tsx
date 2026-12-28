@@ -467,7 +467,7 @@ export function PriceChart({
       {hovered && hoverIndex !== null && containerWidth > 0 && (
         <div
           className={cn(
-            'pointer-events-none absolute z-20 min-w-[210px] rounded-xl border border-border-strong bg-card/95 p-3 text-xs shadow-2xl backdrop-blur',
+            'pointer-events-none absolute z-20 min-w-[210px] rounded-lg border border-border-strong bg-card/95 p-3 text-xs shadow-2xl backdrop-blur',
           )}
           style={{
             left: Math.min(

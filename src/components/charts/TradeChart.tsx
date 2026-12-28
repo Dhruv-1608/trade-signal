@@ -56,20 +56,21 @@ export function TradeChart({ candles, trades }: TradeChartProps) {
   const lastClose = candles.length > 0 ? candles[candles.length - 1].close : 0;
 
   return (
-    <div className="card overflow-hidden p-5 sm:p-6">
+    <div className="card overflow-hidden p-4 sm:p-6">
       {/* Header */}
       <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
         <div className="flex items-start gap-3">
-          <div className="mt-0.5 inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-border bg-surface text-primary-light">
+          <div className="mt-0.5 inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-border text-muted">
             {mode === 'candles' ? (
-              <CandlestickChart className="h-4 w-4" />
+              <CandlestickChart className="h-3.5 w-3.5" />
             ) : (
-              <LineChartIcon className="h-4 w-4" />
+              <LineChartIcon className="h-3.5 w-3.5" />
             )}
           </div>
           <div>
-            <h3 className="text-base font-bold text-foreground">Price Action & Trade Execution</h3>
-            <p className="mt-0.5 text-xs text-muted">
+            <span className="section-title block">Price series</span>
+            <h3 className="mt-1 text-[16px] font-semibold text-foreground">Price action & trade execution</h3>
+            <p className="mt-1 text-[11.5px] text-muted">
               {mode === 'candles' ? 'Daily OHLCV candles' : 'Daily closing prices'} with entry / exit
               markers · {visibleTrades} trade{visibleTrades === 1 ? '' : 's'} in view
             </p>
@@ -85,8 +86,8 @@ export function TradeChart({ candles, trades }: TradeChartProps) {
                 onClick={() => setMode(m)}
                 aria-pressed={mode === m}
                 className={cn(
-                  'rounded-md px-2.5 py-1 text-[11px] font-semibold transition-colors',
-                  mode === m ? 'bg-primary/15 text-primary-light' : 'text-muted hover:text-foreground'
+                  'rounded-md px-2.5 py-1 text-[11px] font-medium transition-colors',
+                  mode === m ? 'bg-raised text-foreground' : 'text-muted hover:text-foreground'
                 )}
               >
                 {m === 'candles' ? 'Candles' : 'Line'}
@@ -102,8 +103,8 @@ export function TradeChart({ candles, trades }: TradeChartProps) {
                 onClick={() => setRange(key)}
                 aria-pressed={range === key}
                 className={cn(
-                  'rounded-md px-2.5 py-1 text-[11px] font-semibold transition-colors',
-                  range === key ? 'bg-primary/15 text-primary-light' : 'text-muted hover:text-foreground'
+                  'rounded-md px-2.5 py-1 text-[11px] font-medium transition-colors',
+                  range === key ? 'bg-raised text-foreground' : 'text-muted hover:text-foreground'
                 )}
               >
                 {key}
@@ -122,9 +123,9 @@ export function TradeChart({ candles, trades }: TradeChartProps) {
             onClick={() => setOverlays((prev) => ({ ...prev, [o.key]: !prev[o.key] }))}
             aria-pressed={overlays[o.key]}
             className={cn(
-              'inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11px] font-semibold transition-all',
+              'inline-flex items-center gap-1.5 rounded-md border px-2 py-0.5 text-[11px] font-medium transition-colors',
               overlays[o.key]
-                ? 'border-border-strong bg-overlay/[0.06] text-foreground'
+                ? 'border-border-strong bg-raised text-foreground'
                 : 'border-border bg-transparent text-muted hover:text-body'
             )}
           >
@@ -141,9 +142,9 @@ export function TradeChart({ candles, trades }: TradeChartProps) {
           onClick={() => setShowVolume((v) => !v)}
           aria-pressed={showVolume}
           className={cn(
-            'inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11px] font-semibold transition-all',
+            'inline-flex items-center gap-1.5 rounded-md border px-2 py-0.5 text-[11px] font-medium transition-colors',
             showVolume
-              ? 'border-border-strong bg-overlay/[0.06] text-foreground'
+              ? 'border-border-strong bg-raised text-foreground'
               : 'border-border bg-transparent text-muted hover:text-body'
           )}
         >
@@ -177,7 +178,7 @@ export function TradeChart({ candles, trades }: TradeChartProps) {
         />
       </div>
 
-      <p className="mt-3 flex items-start gap-1.5 text-[11px] text-muted">
+      <p className="mt-3 flex items-start gap-1.5 border-t border-border pt-3 text-[10.5px] leading-relaxed text-muted">
         <Info className="mt-0.5 h-3 w-3 shrink-0" />
         Up/down candles use green/red with distinct body geometry, and trade markers are triangle
         shapes, so the chart stays readable for colour-blind users.

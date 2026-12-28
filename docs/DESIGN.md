@@ -2,6 +2,13 @@
 
 **Tagline:** Five Factors. One Informed Decision.
 
+## 0. Visual System
+- **Palette:** warm ink / ivory paper with a muted brass accent, hairline borders and flat surfaces.
+- **Type:** serif display headings (Iowan / Palatino / Georgia stack), sans-serif interface copy, tabular mono for figures.
+- **Theme tokens:** defined once as RGB CSS variables in `src/app/globals.css`, mirrored in `CHART_PALETTES` (`src/lib/theme.ts`). Dark, light and high-contrast variants all derive from the same tokens.
+- **Motion:** restrained, short fades only; disabled under `prefers-reduced-motion`.
+- **Responsive:** single-column phone layouts, scroll-contained tables and a compact drawer navigation below `lg`.
+
 ## 1. Core Architecture
 TradeSignal is a deterministic, rule-based quantitative trading decision system and historical backtesting engine built for NSE equities. It operates entirely client-side/server-side in Next.js without requiring external Python APIs, persistent databases, or AI models.
 

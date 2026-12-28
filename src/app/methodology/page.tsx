@@ -100,7 +100,7 @@ const SECTIONS = [
           ].map((t) => (
             <div key={t.range} className="rounded-xl border border-border bg-surface p-4">
               <Badge tone={t.tone}>{t.label}</Badge>
-              <div className="data-value mt-3 text-xl font-extrabold text-foreground">{t.range}</div>
+              <div className="data-value mt-3 text-xl font-semibold text-foreground">{t.range}</div>
               <p className="mt-1 text-xs text-muted">{t.desc}</p>
             </div>
           ))}

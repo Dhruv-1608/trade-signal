@@ -1,78 +1,64 @@
 import Link from 'next/link';
 import {
-  Activity,
   ArrowRight,
+  ArrowUpRight,
   BarChart3,
   BookOpen,
   Braces,
   Cpu,
-  Gauge,
   Layers,
-  LineChart,
   ShieldCheck,
-  Sparkles,
-  TrendingUp,
-  Wifi,
 } from 'lucide-react';
+import { ScoreRing } from '@/components/ui';
 
 const factors = [
   {
+    number: '01',
     name: 'Trend Strength',
     weight: 25,
-    icon: TrendingUp,
-    color: 'text-primary-light',
-    bg: 'bg-primary/10 border-primary/25',
-    description: 'EMA 20 / EMA 50 / SMA 200 alignment and price structure.',
+    description: 'EMA 20, EMA 50 and SMA 200 alignment and price structure.',
   },
   {
+    number: '02',
     name: 'Momentum',
     weight: 20,
-    icon: Activity,
-    color: 'text-accent',
-    bg: 'bg-accent/10 border-accent/25',
     description: 'RSI 14 and MACD (12, 26, 9) histogram directional confirmation.',
   },
   {
+    number: '03',
     name: 'Volume Confirmation',
     weight: 20,
-    icon: BarChart3,
-    color: 'text-positive',
-    bg: 'bg-positive/10 border-positive/25',
-    description: 'Relative volume (RVOL) vs 20-session average and price direction.',
+    description: 'Relative volume against the 20-session average and price direction.',
   },
   {
+    number: '04',
     name: 'Volatility & Risk',
     weight: 15,
-    icon: Gauge,
-    color: 'text-warning',
-    bg: 'bg-warning/10 border-warning/25',
     description: 'ATR 14 and ATR percentage volatility regime classification.',
   },
   {
+    number: '05',
     name: 'Breakout Quality',
     weight: 20,
-    icon: Sparkles,
-    color: 'text-purple-400',
-    bg: 'bg-purple-400/10 border-purple-400/25',
     description: '20-session resistance distance and candle closing strength.',
   },
 ];
 
 const pillars = [
   {
-    icon: Layers,
+    number: 'I',
     title: 'Five transparent factors',
-    body: 'Every signal decomposes into normalized 0–100 scores across trend, momentum, volume, volatility and breakout quality — no black boxes.',
+    body: 'Every signal decomposes into normalized 0–100 scores across trend, momentum, volume, volatility and breakout quality. No black boxes.',
   },
   {
-    icon: ShieldCheck,
-    title: 'Risk-first execution',
-    body: '1% risk per trade, ATR-based stops, 25% max allocation and a 10% drawdown circuit breaker guard every simulated decision.',
+    number: 'II',
+    title: 'Risk before return',
+    body: 'One percent risk per trade, ATR-based stops, a 25% allocation ceiling and a 10% drawdown circuit breaker guard every decision.',
   },
   {
-    icon: LineChart,
-    title: 'Event-driven backtests',
-    body: 'Chronological simulation with realistic NSE transaction costs, equity curves and per-trade audit trails.',
+    number: 'III',
+    title: 'Auditable backtests',
+    body: 'Chronological, event-driven simulation with realistic NSE costs, equity curves and a trade-by-trade audit trail.',
   },
 ];
 
@@ -80,85 +66,121 @@ const workflow = [
   {
     step: '01',
     title: 'Select an instrument',
-    body: 'Pick from 15 NSE equities and indices with 5-year OHLCV history streamed server-side and validated for price integrity.',
-    icon: Layers,
+    body: 'Pick from 15 NSE equities and indices with five years of OHLCV history, validated for price integrity.',
   },
   {
     step: '02',
     title: 'Read the factor breakdown',
-    body: 'Inspect each factor score, the underlying indicator metrics and the composite decision.',
-    icon: Braces,
+    body: 'Inspect each factor score, the underlying indicator metrics and the composite reading.',
   },
   {
     step: '03',
     title: 'Audit the decision',
-    body: 'Follow the deterministic explanation trail from thresholds and risk checks to final action.',
-    icon: ShieldCheck,
+    body: 'Follow the deterministic trail from thresholds and risk gates to the final action.',
   },
   {
     step: '04',
-    title: 'Stress-test with ablation',
+    title: 'Stress-test the edge',
     body: 'Remove each factor in turn and measure the marginal impact on returns and drawdown.',
-    icon: Cpu,
   },
+];
+
+const stats = [
+  { label: 'Factors', value: '5' },
+  { label: 'Buy / exit thresholds', value: '70 / 45' },
+  { label: 'Risk per trade', value: '1%' },
+  { label: 'Drawdown breaker', value: '10%' },
+  { label: 'NSE instruments', value: '15' },
 ];
 
 export default function LandingPage() {
   return (
-    <div className="relative">
+    <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
       {/* ---------------------------------------------------------------- */}
       {/* Hero                                                              */}
       {/* ---------------------------------------------------------------- */}
-      <section className="relative overflow-hidden">
-        <div className="pointer-events-none absolute inset-x-0 top-0 -z-10 h-[560px] bg-grid-fade" />
-        <div className="mx-auto max-w-7xl px-4 pb-16 pt-16 sm:px-6 sm:pt-24 lg:px-8">
-          <div className="stagger mx-auto max-w-3xl text-center">
-            <div className="inline-flex items-center gap-2 rounded-full border border-primary/25 bg-primary/10 px-3.5 py-1.5 text-xs font-semibold text-primary-light">
-              <span className="relative flex h-1.5 w-1.5">
-                <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-primary-light opacity-60" />
-                <span className="relative inline-flex h-1.5 w-1.5 rounded-full bg-primary-light" />
+      <section className="grid grid-cols-1 gap-12 border-b border-border py-14 sm:py-20 lg:grid-cols-12 lg:gap-10 lg:py-24">
+        <div className="lg:col-span-7">
+          <p className="section-title">Dumroo Hackathon 2026 · NSE equities</p>
+          <h1 className="mt-5 font-serif text-[38px] leading-[1.06] tracking-[-0.02em] text-foreground sm:text-[56px] lg:text-[66px]">
+            Five factors.
+            <br />
+            One informed decision.
+          </h1>
+          <p className="mt-6 max-w-xl text-[15px] leading-relaxed text-body sm:text-base">
+            TradeSignal is a deterministic, rule-based quantitative trading system and historical
+            backtest engine for NSE equities. No machine learning, no chat interfaces — transparent
+            mathematics applied to daily candles.
+          </p>
+          <div className="mt-8 flex flex-col gap-2.5 sm:flex-row">
+            <Link href="/dashboard" className="btn-primary px-5 py-2.5">
+              Open the dashboard
+              <ArrowRight className="h-4 w-4" />
+            </Link>
+            <Link href="/methodology" className="btn-secondary px-5 py-2.5">
+              <BookOpen className="h-4 w-4" />
+              Read the methodology
+            </Link>
+          </div>
+
+          <dl className="mt-12 grid grid-cols-2 gap-x-8 gap-y-6 border-t border-border pt-7 sm:grid-cols-5">
+            {stats.map((m) => (
+              <div key={m.label}>
+                <dt className="section-title">{m.label}</dt>
+                <dd className="data-value mt-2 text-xl font-semibold text-foreground">{m.value}</dd>
+              </div>
+            ))}
+          </dl>
+        </div>
+
+        {/* Editorial specimen card */}
+        <div className="lg:col-span-5">
+          <div className="card overflow-hidden">
+            <div className="flex items-center justify-between border-b border-border px-5 py-3">
+              <span className="section-title">Composite reading · specimen</span>
+              <span className="flex items-center gap-1.5 text-[11px] text-muted">
+                <span className="h-1.5 w-1.5 rounded-full bg-positive" />
+                Illustrative
               </span>
-              Dumroo Hackathon 2026 · Deterministic & explainable
             </div>
-
-            <h1 className="mt-7 text-4xl font-extrabold leading-[1.05] tracking-tight text-foreground sm:text-6xl lg:text-7xl">
-              Five Factors.
-              <br />
-              <span className="text-gradient">One Informed Decision.</span>
-            </h1>
-
-            <p className="mx-auto mt-6 max-w-2xl text-base leading-relaxed text-body sm:text-lg">
-              TradeSignal is a rigorous, rule-based quantitative trading decision system and
-              historical backtesting engine for NSE equities. No AI hype, no chatbots — pure
-              transparent mathematics.
-            </p>
-
-            <div className="mt-9 flex flex-col items-center justify-center gap-3 sm:flex-row">
-              <Link href="/dashboard" className="btn-primary w-full px-7 py-3.5 text-base sm:w-auto">
-                Launch Dashboard
-                <ArrowRight className="h-4 w-4" />
-              </Link>
-              <Link href="/methodology" className="btn-secondary w-full px-7 py-3.5 text-base sm:w-auto">
-                <BookOpen className="h-4 w-4" />
-                Read Methodology
-              </Link>
+            <div className="flex items-center gap-6 px-5 py-7 sm:px-6">
+              <ScoreRing value={72} tone="positive" label="of 100" size={132} strokeWidth={5} />
+              <div className="min-w-0">
+                <p className="section-title">Trading decision</p>
+                <p className="mt-1.5 font-serif text-3xl font-semibold text-positive">Buy</p>
+                <p className="mt-2 text-[12.5px] leading-relaxed text-muted">
+                  Score at or above the 70 threshold with every risk gate satisfied.
+                </p>
+              </div>
             </div>
-
-            {/* Trust metrics */}
-            <dl className="mx-auto mt-14 grid max-w-3xl grid-cols-2 gap-px overflow-hidden rounded-2xl border border-border bg-border sm:grid-cols-5">
+            <div className="divide-y divide-border border-t border-border">
               {[
-                { label: 'Factors', value: '5' },
-                { label: 'Decision thresholds', value: '70 / 45' },
-                { label: 'Risk per trade', value: '1%' },
-                { label: 'Max drawdown', value: '10%' },
-                { label: 'NSE instruments', value: '15' },
-              ].map((m) => (
-                <div key={m.label} className="bg-card/90 px-4 py-5">
-                  <dt className="section-title">{m.label}</dt>
-                  <dd className="data-value mt-1.5 text-xl font-extrabold text-foreground">{m.value}</dd>
+                { label: 'Trend Strength', score: 80 },
+                { label: 'Momentum', score: 65 },
+                { label: 'Volume Confirmation', score: 60 },
+                { label: 'Volatility & Risk', score: 75 },
+                { label: 'Breakout Quality', score: 80 },
+              ].map((f) => (
+                <div key={f.label} className="flex items-center justify-between px-5 py-2.5 sm:px-6">
+                  <span className="text-[12.5px] text-body">{f.label}</span>
+                  <span className="flex items-center gap-3">
+                    <span className="h-1 w-20 overflow-hidden rounded-full bg-border sm:w-28">
+                      <span
+                        className="block h-full rounded-full bg-primary"
+                        style={{ width: `${f.score}%` }}
+                      />
+                    </span>
+                    <span className="data-value w-6 text-right text-[12.5px] font-semibold text-foreground">
+                      {f.score}
+                    </span>
+                  </span>
                 </div>
               ))}
-            </dl>
+            </div>
+            <div className="flex items-center justify-between border-t border-border bg-surface px-5 py-3 text-[11px] text-muted sm:px-6">
+              <span>Weights 25 / 20 / 20 / 15 / 20</span>
+              <span className="data-value">Updated at close</span>
+            </div>
           </div>
         </div>
       </section>
@@ -166,124 +188,109 @@ export default function LandingPage() {
       {/* ---------------------------------------------------------------- */}
       {/* Pillars                                                           */}
       {/* ---------------------------------------------------------------- */}
-      <section className="mx-auto max-w-7xl px-4 py-16 sm:px-6 lg:px-8">
-        <div className="stagger grid grid-cols-1 gap-6 md:grid-cols-3">
-          {pillars.map((pillar) => {
-            const Icon = pillar.icon;
-            return (
-              <div key={pillar.title} className="card card-sheen overflow-hidden p-6">
-                <div className="mb-4 inline-flex h-11 w-11 items-center justify-center rounded-xl border border-border bg-overlay/[0.03] text-primary-light">
-                  <Icon className="h-5 w-5" />
-                </div>
-                <h3 className="text-lg font-bold text-foreground">{pillar.title}</h3>
-                <p className="mt-2 text-sm leading-relaxed text-body">{pillar.body}</p>
-              </div>
-            );
-          })}
-        </div>
+      <section className="grid grid-cols-1 gap-8 border-b border-border py-14 sm:grid-cols-3 sm:gap-10">
+        {pillars.map((pillar) => (
+          <div key={pillar.title}>
+            <span className="index-num">{pillar.number}</span>
+            <h2 className="mt-2.5 text-lg font-semibold text-foreground">{pillar.title}</h2>
+            <p className="mt-2 text-[13px] leading-relaxed text-muted">{pillar.body}</p>
+          </div>
+        ))}
       </section>
 
       {/* ---------------------------------------------------------------- */}
-      {/* Factors showcase                                                  */}
+      {/* Factors                                                           */}
       {/* ---------------------------------------------------------------- */}
-      <section className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
-        <div className="mb-8 flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
-          <div>
-            <span className="section-title">Weighted composite engine</span>
-            <h2 className="mt-1.5 text-2xl font-bold tracking-tight text-foreground sm:text-3xl">
-              The five-factor model
-            </h2>
-          </div>
-          <p className="max-w-md text-sm text-muted">
+      <section className="grid grid-cols-1 gap-10 border-b border-border py-14 lg:grid-cols-12">
+        <div className="lg:col-span-4">
+          <span className="section-title">Weighted composite engine</span>
+          <h2 className="mt-2 font-serif text-3xl font-semibold tracking-tight text-foreground">
+            The five-factor model
+          </h2>
+          <p className="mt-3 max-w-sm text-[13px] leading-relaxed text-muted">
             Each factor produces a normalized 0–100 score. A weighted sum drives the composite
-            signal that the decision engine evaluates.
+            reading that the decision engine evaluates at every session close.
           </p>
         </div>
 
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-5">
-          {factors.map((factor) => {
-            const Icon = factor.icon;
-            return (
+        <div className="lg:col-span-8">
+          <div className="divide-y divide-border border-y border-border">
+            {factors.map((factor) => (
               <div
                 key={factor.name}
-                className="card group relative overflow-hidden p-5 transition-all duration-200 hover:-translate-y-0.5 hover:border-border-strong"
+                className="grid grid-cols-[auto_1fr_auto] items-baseline gap-4 py-4 sm:gap-6"
               >
-                <div className="flex items-center justify-between">
-                  <div className={`inline-flex h-10 w-10 items-center justify-center rounded-xl border ${factor.bg} ${factor.color}`}>
-                    <Icon className="h-5 w-5" />
-                  </div>
-                  <span className="data-value text-2xl font-extrabold text-foreground">
-                    {factor.weight}
-                    <span className="text-xs font-normal text-muted">%</span>
-                  </span>
+                <span className="index-num">{factor.number}</span>
+                <div className="min-w-0">
+                  <h3 className="text-[15px] font-semibold text-foreground">{factor.name}</h3>
+                  <p className="mt-1 text-[12.5px] leading-relaxed text-muted">{factor.description}</p>
                 </div>
-                <h3 className="mt-4 text-sm font-bold text-foreground">{factor.name}</h3>
-                <p className="mt-1.5 text-xs leading-relaxed text-muted">{factor.description}</p>
-                <div className="mt-4 h-1 w-full overflow-hidden rounded-full bg-overlay/[0.06]">
-                  <div className={`h-full rounded-full ${factor.color.replace('text-', 'bg-')}`} style={{ width: `${factor.weight * 4}%` }} />
-                </div>
+                <span className="data-value text-lg font-semibold text-primary-light">
+                  {factor.weight}
+                  <span className="ml-0.5 text-[11px] font-normal text-muted">%</span>
+                </span>
               </div>
-            );
-          })}
+            ))}
+          </div>
         </div>
       </section>
 
       {/* ---------------------------------------------------------------- */}
       {/* Workflow                                                          */}
       {/* ---------------------------------------------------------------- */}
-      <section className="mx-auto max-w-7xl px-4 py-16 sm:px-6 lg:px-8">
-        <div className="card overflow-hidden p-6 sm:p-8">
-          <div className="mb-8 text-center">
+      <section className="border-b border-border py-14">
+        <div className="flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
+          <div>
             <span className="section-title">How it works</span>
-            <h2 className="mt-1.5 text-2xl font-bold tracking-tight text-foreground">
+            <h2 className="mt-2 font-serif text-3xl font-semibold tracking-tight text-foreground">
               From raw candles to an auditable decision
             </h2>
           </div>
-          <div className="stagger grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-4">
-            {workflow.map((item) => {
-              const Icon = item.icon;
-              return (
-                <div key={item.step} className="relative">
-                  <div className="mb-4 flex items-center gap-3">
-                    <span className="data-value text-3xl font-black text-foreground/[0.12]">{item.step}</span>
-                    <div className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-border bg-surface text-primary-light">
-                      <Icon className="h-4 w-4" />
-                    </div>
-                  </div>
-                  <h3 className="text-sm font-bold text-foreground">{item.title}</h3>
-                  <p className="mt-1.5 text-xs leading-relaxed text-muted">{item.body}</p>
-                </div>
-              );
-            })}
-          </div>
+          <Link
+            href="/methodology"
+            className="inline-flex items-center gap-1.5 text-[12.5px] font-medium text-primary-light transition-colors hover:text-primary"
+          >
+            Full architecture
+            <ArrowUpRight className="h-3.5 w-3.5" />
+          </Link>
         </div>
+
+        <ol className="mt-9 grid grid-cols-1 gap-8 sm:grid-cols-2 lg:grid-cols-4">
+          {workflow.map((item) => (
+            <li key={item.step} className="border-t border-border-strong pt-4">
+              <span className="index-num">{item.step}</span>
+              <h3 className="mt-2 flex items-center gap-2 text-[15px] font-semibold text-foreground">
+                {item.title}
+              </h3>
+              <p className="mt-1.5 text-[12.5px] leading-relaxed text-muted">{item.body}</p>
+            </li>
+          ))}
+        </ol>
       </section>
 
       {/* ---------------------------------------------------------------- */}
       {/* CTA                                                               */}
       {/* ---------------------------------------------------------------- */}
-      <section className="mx-auto max-w-7xl px-4 pb-20 sm:px-6 lg:px-8">
-        <div className="relative overflow-hidden rounded-3xl border border-primary/20 bg-gradient-to-br from-primary/15 via-card to-card p-8 text-center sm:p-12">
-          <div className="pointer-events-none absolute inset-0 grid-pattern opacity-40" />
-          <div className="relative">
-            <h2 className="text-2xl font-bold tracking-tight text-foreground sm:text-3xl">
-              Ready to inspect the signal?
-            </h2>
-            <p className="mx-auto mt-3 max-w-xl text-sm text-body">
-              Open the dashboard to see live composite scores, factor breakdowns, risk checks and
-              historical backtests for supported NSE equities.
-            </p>
-            <div className="mt-7 flex flex-col items-center justify-center gap-3 sm:flex-row">
-              <Link href="/dashboard" className="btn-primary px-7 py-3">
-                Open Dashboard
-                <ArrowRight className="h-4 w-4" />
-              </Link>
-              <Link href="/backtest" className="btn-secondary px-7 py-3">
-                <BarChart3 className="h-4 w-4" />
-                Explore Backtests
-              </Link>
-            </div>
-          </div>
+      <section className="flex flex-col items-start justify-between gap-6 py-14 sm:flex-row sm:items-end">
+        <div className="max-w-xl">
+          <span className="section-title">Start here</span>
+          <h2 className="mt-2 font-serif text-3xl font-semibold tracking-tight text-foreground">
+            Inspect the signal, then interrogate it.
+          </h2>
+          <p className="mt-3 text-[13px] leading-relaxed text-muted">
+            Open the dashboard for live composite scores and factor breakdowns, or go straight to
+            the backtest engine to see how the rules behave across five years of history.
+          </p>
+        </div>
+        <div className="flex shrink-0 flex-col gap-2.5 sm:flex-row">
+          <Link href="/dashboard" className="btn-primary px-5 py-2.5">
+            Open Dashboard
+            <ArrowRight className="h-4 w-4" />
+          </Link>
+          <Link href="/backtest" className="btn-secondary px-5 py-2.5">
+            <BarChart3 className="h-4 w-4" />
+            Explore Backtests
+          </Link>
         </div>
       </section>
     </div>

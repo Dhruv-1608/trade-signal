@@ -37,12 +37,12 @@ export function EquityChart({ equityCurve, initialCapital }: EquityChartProps) {
   );
 
   return (
-    <div className="card overflow-hidden p-5 sm:p-6">
-      <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
+    <div className="card overflow-hidden p-4 sm:p-6">
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
         <div>
           <span className="section-title">Performance</span>
-          <h3 className="mt-1 text-base font-bold text-foreground">Equity Curve vs. Buy & Hold</h3>
-          <p className="mt-0.5 text-xs text-muted">
+          <h3 className="mt-1 text-[16px] font-semibold text-foreground">Equity curve vs. buy & hold</h3>
+          <p className="mt-1 text-[11.5px] leading-relaxed text-muted">
             Mark-to-market portfolio value compared with a passive benchmark from{' '}
             {formatINR(initialCapital)} starting capital.
           </p>
@@ -218,11 +218,11 @@ export function MonthlyReturnsHeatmap({ monthlyReturns }: MonthlyReturnsProps) {
   );
 
   return (
-    <div className="card overflow-hidden p-5 sm:p-6">
-      <div className="flex flex-col gap-1 sm:flex-row sm:items-center sm:justify-between">
+    <div className="card overflow-hidden p-4 sm:p-6">
+      <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <span className="section-title">Seasonality</span>
-          <h3 className="mt-1 text-base font-bold text-foreground">Monthly Returns</h3>
+          <h3 className="mt-1 text-[16px] font-semibold text-foreground">Monthly returns</h3>
         </div>
         <div className="flex items-center gap-1.5 text-[11px] text-muted">
           <span>Loss</span>
@@ -272,8 +272,8 @@ export function MonthlyReturnsHeatmap({ monthlyReturns }: MonthlyReturnsProps) {
                     className="flex h-9 items-center justify-center rounded-md text-[11px] font-semibold tabular-nums transition-transform hover:scale-[1.06]"
                     style={{
                       backgroundColor: isPos
-                        ? `rgba(16,185,129,${0.12 + intensity * 0.65})`
-                        : `rgba(244,63,94,${0.12 + intensity * 0.65})`,
+                        ? `rgba(88,160,120,${0.14 + intensity * 0.6})`
+                        : `rgba(194,97,92,${0.14 + intensity * 0.6})`,
                       color: value === 0 ? palette.tooltipMuted : '#ffffff',
                     }}
                   >
@@ -318,10 +318,10 @@ export function TradeDistribution({ trades }: TradeDistributionProps) {
   const hasData = trades.length > 0;
 
   return (
-    <div className="card overflow-hidden p-5 sm:p-6">
+    <div className="card overflow-hidden p-4 sm:p-6">
       <div>
         <span className="section-title">Outcome profile</span>
-        <h3 className="mt-1 text-base font-bold text-foreground">Trade Return Distribution</h3>
+        <h3 className="mt-1 text-[16px] font-semibold text-foreground">Trade return distribution</h3>
       </div>
 
       {!hasData ? (

@@ -169,7 +169,7 @@ export function CommandPalette() {
     >
       <div
         ref={dialogRef}
-        className="w-full max-w-lg overflow-hidden rounded-2xl border border-border-strong bg-card shadow-2xl"
+        className="w-full max-w-lg overflow-hidden rounded-xl border border-border-strong bg-card shadow-2xl"
       >
         <div className="flex items-center gap-3 border-b border-border px-4">
           <Search className="h-4 w-4 text-muted" />
@@ -257,7 +257,7 @@ function PaletteRow({
       onMouseEnter={() => undefined}
       className={cn(
         'flex w-full items-center gap-3 rounded-lg px-2.5 py-2 text-left transition-colors',
-        active ? 'bg-primary/15 text-foreground' : 'text-body hover:bg-overlay/[0.04]'
+        active ? 'bg-raised text-foreground' : 'text-body hover:bg-raised/60'
       )}
     >
       <Icon className={cn('h-4 w-4 shrink-0', active ? 'text-primary-light' : 'text-muted')} />

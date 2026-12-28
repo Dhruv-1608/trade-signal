@@ -199,7 +199,7 @@ export default function FactorsPage() {
       />
 
       {/* Data provenance */}
-      <div className="flex flex-wrap items-center gap-x-5 gap-y-1.5 rounded-xl border border-border bg-surface/60 px-4 py-2.5 text-[11px] text-muted">
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 border-y border-border py-2.5 text-[11px] text-muted">
         <span className="flex items-center gap-1.5">
           {live ? (
             <Wifi className="h-3.5 w-3.5 text-positive" />
@@ -217,43 +217,44 @@ export default function FactorsPage() {
       <div className="stagger grid grid-cols-1 gap-5 lg:grid-cols-3">
         <Card className="lg:col-span-2">
           <div className="flex flex-col gap-6 sm:flex-row sm:items-center">
-            <div className="flex flex-col items-center">
+            <div className="flex shrink-0 flex-col items-center">
               <ScoreRing
                 value={averageScore}
                 tone={scoreTone(averageScore)}
                 label="avg score"
-                size={132}
+                size={128}
+                strokeWidth={5}
               />
             </div>
-            <div className="flex-1 space-y-3">
+            <div className="flex-1 space-y-4">
               <div className="flex flex-wrap items-center gap-2">
-                <Badge tone="primary" dot>
+                <Badge tone="neutral" className="font-mono">
                   {symbol}
                 </Badge>
                 <Badge tone={snapshot.dailyChangePct >= 0 ? 'positive' : 'negative'}>
                   {formatPct(snapshot.dailyChangePct)} today
                 </Badge>
-                <span className="text-xs text-muted">As of {snapshot.latestDate}</span>
+                <span className="text-[11.5px] text-muted">As of {snapshot.latestDate}</span>
               </div>
-              <div className="grid grid-cols-1 gap-2.5 text-sm sm:grid-cols-2">
-                <div className="rounded-xl border border-border bg-surface px-3.5 py-2.5">
-                  <span className="block text-[10px] font-semibold uppercase tracking-wider text-muted">
+              <div className="grid grid-cols-1 gap-px overflow-hidden rounded-lg border border-border bg-border text-[13px] sm:grid-cols-2">
+                <div className="bg-surface px-3.5 py-3">
+                  <span className="block text-[10px] font-medium uppercase tracking-[0.12em] text-muted">
                     Strongest factor
                   </span>
-                  <span className="mt-0.5 flex items-center gap-2 font-semibold text-foreground">
+                  <span className="mt-1 flex items-center gap-2 font-medium text-foreground">
                     {strongest.shortName}
-                    <span className={cn('data-value', toneText[scoreTone(strongest.result.score)])}>
+                    <span className={cn('data-value font-semibold', toneText[scoreTone(strongest.result.score)])}>
                       {strongest.result.score}
                     </span>
                   </span>
                 </div>
-                <div className="rounded-xl border border-border bg-surface px-3.5 py-2.5">
-                  <span className="block text-[10px] font-semibold uppercase tracking-wider text-muted">
+                <div className="bg-surface px-3.5 py-3">
+                  <span className="block text-[10px] font-medium uppercase tracking-[0.12em] text-muted">
                     Weakest factor
                   </span>
-                  <span className="mt-0.5 flex items-center gap-2 font-semibold text-foreground">
+                  <span className="mt-1 flex items-center gap-2 font-medium text-foreground">
                     {weakest.shortName}
-                    <span className={cn('data-value', toneText[scoreTone(weakest.result.score)])}>
+                    <span className={cn('data-value font-semibold', toneText[scoreTone(weakest.result.score)])}>
                       {weakest.result.score}
                     </span>
                   </span>
@@ -264,24 +265,24 @@ export default function FactorsPage() {
         </Card>
 
         <Card>
-          <div className="flex items-center justify-between">
-            <span className="section-title">Score Distribution</span>
-            <Layers className="h-4 w-4 text-muted" />
+          <div className="flex items-center justify-between border-b border-border pb-3">
+            <span className="section-title">Score distribution</span>
+            <Layers className="h-3.5 w-3.5 text-muted" />
           </div>
-          <div className="mt-4 space-y-3">
+          <div className="mt-4 space-y-3.5">
             {factors.map((f) => {
               const tone = scoreTone(f.result.score);
               return (
                 <div key={f.key}>
-                  <div className="mb-1.5 flex items-center justify-between text-xs">
-                    <span className="font-medium text-body">{f.shortName}</span>
+                  <div className="mb-2 flex items-center justify-between text-[12px]">
+                    <span className="text-body">{f.shortName}</span>
                     <span className="flex items-center gap-2">
                       {contributions && (
-                        <span className="data-value text-[10px] text-muted">
+                        <span className="data-value text-[10.5px] text-muted">
                           {contributions[f.key].toFixed(1)} pts
                         </span>
                       )}
-                      <span className={cn('data-value font-bold', toneText[tone])}>
+                      <span className={cn('data-value font-semibold', toneText[tone])}>
                         {f.result.score}
                       </span>
                     </span>
@@ -305,27 +306,27 @@ export default function FactorsPage() {
           return (
             <Card key={factor.key} className="overflow-hidden p-0">
               <div className="grid grid-cols-1 lg:grid-cols-12">
-                <div className="flex flex-col justify-between gap-5 border-b border-border p-6 lg:col-span-4 lg:border-b-0 lg:border-r">
+                <div className="flex flex-col justify-between gap-5 border-b border-border p-5 sm:p-6 lg:col-span-4 lg:border-b-0 lg:border-r">
                   <div>
                     <div className="flex items-center justify-between gap-2">
-                      <div className="inline-flex h-10 w-10 items-center justify-center rounded-xl border border-border bg-surface text-primary-light">
-                        <Icon className="h-5 w-5" />
+                      <div className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-border text-muted">
+                        <Icon className="h-4 w-4" />
                       </div>
-                      <Badge tone="primary">Weight {pct[factor.key]}%</Badge>
+                      <Badge tone="neutral">Weight {pct[factor.key]}%</Badge>
                     </div>
-                    <h3 className="mt-4 text-lg font-bold text-foreground">{factor.name}</h3>
-                    <p className="mt-1 text-xs font-medium text-muted">{factor.indicators}</p>
-                    <p className="mt-3 text-sm leading-relaxed text-body">
+                    <h3 className="mt-4 text-[17px] font-semibold text-foreground">{factor.name}</h3>
+                    <p className="mt-1 text-[11px] text-muted">{factor.indicators}</p>
+                    <p className="mt-3 text-[13px] leading-relaxed text-body">
                       {factor.description}
                     </p>
                   </div>
 
                   <div>
                     <div className="flex items-baseline gap-2">
-                      <span className={cn('data-value text-4xl font-extrabold', toneText[tone])}>
+                      <span className={cn('data-value text-[34px] font-semibold leading-none', toneText[tone])}>
                         {factor.result.score}
                       </span>
-                      <span className="text-xs text-muted">/ 100</span>
+                      <span className="text-[11px] text-muted">/ 100</span>
                       {contributions && (
                         <span className="ml-auto text-[11px] text-muted">
                           contributes {contributions[factor.key].toFixed(1)} pts
@@ -336,16 +337,16 @@ export default function FactorsPage() {
                   </div>
                 </div>
 
-                <div className="flex flex-col justify-between gap-5 p-6 lg:col-span-8">
+                <div className="flex flex-col justify-between gap-5 p-5 sm:p-6 lg:col-span-8">
                   <div>
-                    <span className="section-title">Engine Explanation</span>
-                    <p className="mt-2 text-sm leading-relaxed text-body">
+                    <span className="section-title">Engine explanation</span>
+                    <p className="mt-2 text-[13px] leading-relaxed text-body">
                       {factor.result.details}
                     </p>
                   </div>
 
                   <div>
-                    <span className="section-title mb-2 block">Calculated Metrics</span>
+                    <span className="section-title mb-2 block">Calculated metrics</span>
                     <MetricGrid metrics={factor.result.metrics} />
                   </div>
                 </div>
