@@ -40,6 +40,7 @@ import {
   Badge,
   Card,
   PageHeader,
+  Reveal,
   Skeleton,
   SymbolErrorState,
 } from '@/components/ui';
@@ -125,7 +126,7 @@ export default function ResearchPage() {
 
   if (error && !dataset) {
     return (
-      <div className="mx-auto max-w-7xl space-y-6 px-4 py-8 sm:px-6 lg:px-8">
+      <div className="page-shell">
         <Breadcrumbs items={[{ label: 'Research' }]} />
         <PageHeader
           eyebrow="Research lab"
@@ -149,7 +150,7 @@ export default function ResearchPage() {
 
   if (!baseline) {
     return (
-      <div className="mx-auto max-w-7xl space-y-6 px-4 py-8 sm:px-6 lg:px-8">
+      <div className="page-shell">
         <Skeleton className="h-28 w-full" />
         <div className="grid gap-5 lg:grid-cols-3">
           {Array.from({ length: 3 }).map((_, i) => (
@@ -162,7 +163,7 @@ export default function ResearchPage() {
   }
 
   return (
-    <div className="mx-auto max-w-7xl space-y-7 px-4 py-8 sm:px-6 lg:px-8">
+    <div className="page-shell">
       <Breadcrumbs items={[{ label: 'Research' }]} />
 
       <PageHeader
@@ -258,6 +259,7 @@ export default function ResearchPage() {
       </div>
 
       {/* Ablation chart */}
+      <Reveal>
       <Card className="overflow-hidden p-5 sm:p-6">
         <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
           <div className="flex items-start gap-3">
@@ -335,9 +337,11 @@ export default function ResearchPage() {
           </ResponsiveContainer>
         </div>
       </Card>
+      </Reveal>
 
       {/* Walk-forward */}
       {walkForward && (
+        <Reveal>
         <Card className="p-6">
           <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
             <div className="flex items-center gap-2.5">
@@ -397,10 +401,12 @@ export default function ResearchPage() {
             ))}
           </div>
         </Card>
+        </Reveal>
       )}
 
       {/* Monte Carlo */}
       {monteCarlo && monteCarlo.histogram.length > 0 && (
+        <Reveal>
         <Card className="p-6">
           <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
             <div className="flex items-center gap-2.5">
@@ -482,10 +488,12 @@ export default function ResearchPage() {
             </ResponsiveContainer>
           </div>
         </Card>
+        </Reveal>
       )}
 
       {/* Cost sensitivity */}
       {costSensitivity.length > 0 && (
+        <Reveal>
         <Card className="p-6">
           <div className="flex items-center gap-2.5">
             <Layers className="h-5 w-5 text-primary-light" />
@@ -555,9 +563,11 @@ export default function ResearchPage() {
             ))}
           </div>
         </Card>
+        </Reveal>
       )}
 
       {/* Ablation table */}
+      <Reveal>
       <Card className="p-0">
         <div className="flex items-center justify-between border-b border-border p-6">
           <div className="flex items-center gap-2.5">
@@ -640,6 +650,7 @@ export default function ResearchPage() {
           </table>
         </div>
       </Card>
+      </Reveal>
     </div>
   );
 }

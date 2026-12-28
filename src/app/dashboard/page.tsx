@@ -37,6 +37,7 @@ import {
   Card,
   PageHeader,
   ProgressBar,
+  Reveal,
   ScoreRing,
   SectionHeading,
   StatCard,
@@ -125,7 +126,7 @@ export default function DashboardPage() {
 
   if (error && !dataset) {
     return (
-      <div className="mx-auto max-w-7xl space-y-6 px-4 py-8 sm:px-6 lg:px-8">
+      <div className="page-shell">
         <Breadcrumbs items={[{ label: 'Dashboard' }]} />
         <PageHeader
           eyebrow="Decision console"
@@ -149,7 +150,7 @@ export default function DashboardPage() {
 
   if (!snapshot) {
     return (
-      <div className="mx-auto max-w-7xl space-y-6 px-4 py-8 sm:px-6 lg:px-8">
+      <div className="page-shell">
         <Skeleton className="h-24 w-full" />
         <div className="grid grid-cols-1 gap-5 lg:grid-cols-12">
           <Skeleton className="h-72 lg:col-span-4" />
@@ -177,7 +178,7 @@ export default function DashboardPage() {
       : 0;
 
   return (
-    <div className="mx-auto max-w-7xl space-y-8 px-4 py-6 sm:px-6 sm:py-8 lg:px-8">
+    <div className="page-shell">
       <Breadcrumbs items={[{ label: 'Dashboard' }]} />
 
       {/* Header */}
@@ -474,13 +475,17 @@ export default function DashboardPage() {
           icon={<Layers className="h-4.5 w-4.5 text-muted" />}
         />
         <div className="grid grid-cols-1 gap-5 lg:grid-cols-4">
-          <div className="stagger grid grid-cols-1 gap-4 sm:grid-cols-2 lg:col-span-3 lg:grid-cols-2 xl:grid-cols-5">
-            {FACTOR_META.map((factor) => {
+          <Reveal className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:col-span-3 lg:grid-cols-2 xl:grid-cols-5">
+            {FACTOR_META.map((factor, i) => {
               const result = snapshot.factors[factor.key];
               const tone = scoreTone(result.score);
               const Icon = factor.icon;
               return (
-                <div key={factor.key} className="card flex flex-col justify-between p-4">
+                <div
+                  key={factor.key}
+                  className="card group flex flex-col justify-between p-4 transition-colors hover:border-border-strong"
+                  style={{ transitionDelay: `${i * 40}ms` }}
+                >
                   <div>
                     <div className="flex items-start justify-between gap-2">
                       <div className="flex h-7 w-7 items-center justify-center rounded-md border border-border text-muted">
@@ -511,7 +516,7 @@ export default function DashboardPage() {
                 </div>
               );
             })}
-          </div>
+          </Reveal>
 
           {/* Weight controls */}
           <FactorWeightControls

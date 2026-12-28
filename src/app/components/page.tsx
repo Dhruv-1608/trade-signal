@@ -34,7 +34,7 @@ export default function ComponentsPage() {
   const [symbol, setSymbol] = useState('RELIANCE');
 
   return (
-    <div className="mx-auto max-w-7xl space-y-10 px-4 py-8 sm:px-6 lg:px-8">
+    <div className="page-shell">
       <Breadcrumbs items={[{ label: 'Component showcase' }]} />
 
       <PageHeader

@@ -78,8 +78,20 @@ module.exports = {
       },
       keyframes: {
         "fade-up": {
-          "0%": { opacity: "0", transform: "translateY(8px)" },
+          "0%": { opacity: "0", transform: "translateY(10px)" },
           "100%": { opacity: "1", transform: "translateY(0)" },
+        },
+        "fade-in": {
+          "0%": { opacity: "0" },
+          "100%": { opacity: "1" },
+        },
+        "scale-in": {
+          "0%": { opacity: "0", transform: "translateY(-6px) scale(0.985)" },
+          "100%": { opacity: "1", transform: "translateY(0) scale(1)" },
+        },
+        "slide-in-right": {
+          "0%": { opacity: "0", transform: "translateX(18px)" },
+          "100%": { opacity: "1", transform: "translateX(0)" },
         },
         "pulse-soft": {
           "0%, 100%": { opacity: "1" },
@@ -91,7 +103,10 @@ module.exports = {
         },
       },
       animation: {
-        "fade-up": "fade-up 0.4s cubic-bezier(0.2, 0.7, 0.2, 1) both",
+        "fade-up": "fade-up 0.5s cubic-bezier(0.2, 0.7, 0.2, 1) both",
+        "fade-in": "fade-in 0.25s ease-out both",
+        "scale-in": "scale-in 0.24s cubic-bezier(0.2, 0.7, 0.2, 1) both",
+        "slide-in-right": "slide-in-right 0.32s cubic-bezier(0.2, 0.7, 0.2, 1) both",
         "pulse-soft": "pulse-soft 2.4s ease-in-out infinite",
         shimmer: "shimmer 2s linear infinite",
       },

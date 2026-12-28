@@ -17,7 +17,7 @@ import {
 } from 'lucide-react';
 import { useApp } from '@/lib/context/AppContext';
 import { Breadcrumbs } from '@/components/layout/Breadcrumbs';
-import { Card, PageHeader, Badge } from '@/components/ui';
+import { Card, PageHeader, Badge, Reveal } from '@/components/ui';
 
 const SECTIONS = [
   {
@@ -298,7 +298,7 @@ export default function MethodologyPage() {
   const { state } = useApp();
 
   return (
-    <div className="mx-auto max-w-5xl space-y-7 px-4 py-8 sm:px-6 lg:px-8">
+    <div className="page-shell-narrow">
       <Breadcrumbs items={[{ label: 'Methodology' }]} />
 
       <PageHeader
@@ -349,7 +349,7 @@ export default function MethodologyPage() {
         {SECTIONS.map((section) => {
           const Icon = section.icon;
           return (
-            <section key={section.id} id={section.id} className="scroll-mt-24">
+            <Reveal as="section" key={section.id} id={section.id} className="scroll-mt-24">
               <Card className="p-6">
                 <div className="flex items-start gap-4">
                   <div className="flex flex-col items-center gap-2">
@@ -364,7 +364,7 @@ export default function MethodologyPage() {
                   </div>
                 </div>
               </Card>
-            </section>
+            </Reveal>
           );
         })}
       </div>

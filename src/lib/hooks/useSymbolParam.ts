@@ -51,10 +51,9 @@ export function useSymbolParam() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  // Keep the URL in step with the active symbol.
-  useEffect(() => {
-    writeSymbolToUrl(symbol);
-  }, [symbol]);
+  // NOTE: URL → state sync happens above; state → URL sync happens inside
+  // `setSymbol` (AppContext) so only explicit user changes rewrite the URL.
+  // That keeps a shared `?symbol=` link authoritative over persisted state.
 
   const update = useCallback(
     (next: string) => {

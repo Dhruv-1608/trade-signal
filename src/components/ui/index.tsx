@@ -1,6 +1,10 @@
 import React from 'react';
 import { cn, Tone, toneBg, toneHex, toneText } from '@/lib/utils';
 
+export { ProgressBar } from './ProgressBar';
+export { ScoreRing } from './ScoreRing';
+export { Reveal } from './Reveal';
+
 /* -------------------------------------------------------------------------- */
 /*  Card                                                                      */
 /* -------------------------------------------------------------------------- */
@@ -143,103 +147,6 @@ export function SymbolSelect({ symbols, value, onChange, label = 'Instrument' }:
         ))}
       </select>
     </label>
-  );
-}
-
-/* -------------------------------------------------------------------------- */
-/*  Progress bar                                                              */
-/* -------------------------------------------------------------------------- */
-
-interface ProgressBarProps {
-  value: number; // 0-100
-  tone?: Tone;
-  showLabel?: boolean;
-  className?: string;
-}
-
-export function ProgressBar({ value, tone = 'primary', showLabel = false, className }: ProgressBarProps) {
-  const pct = Math.max(0, Math.min(100, value));
-  return (
-    <div className={cn('flex items-center gap-3', className)}>
-      <div className="h-[3px] flex-1 overflow-hidden rounded-full bg-border/80">
-        <div
-          className="h-full rounded-full transition-all duration-500 ease-out"
-          style={{ width: `${pct}%`, backgroundColor: toneHex[tone] }}
-        />
-      </div>
-      {showLabel && (
-        <span className={cn('data-value w-9 text-right text-[11px] font-semibold', toneText[tone])}>
-          {pct.toFixed(0)}
-        </span>
-      )}
-    </div>
-  );
-}
-
-/* -------------------------------------------------------------------------- */
-/*  Score ring (SVG circular gauge)                                           */
-/* -------------------------------------------------------------------------- */
-
-interface ScoreRingProps {
-  value: number; // 0-100
-  tone?: Tone;
-  size?: number;
-  strokeWidth?: number;
-  label?: string;
-  sublabel?: string;
-}
-
-export function ScoreRing({
-  value,
-  tone = 'primary',
-  size = 132,
-  strokeWidth = 6,
-  label,
-  sublabel,
-}: ScoreRingProps) {
-  const clamped = Math.max(0, Math.min(100, value));
-  const radius = (size - strokeWidth) / 2;
-  const circumference = 2 * Math.PI * radius;
-  const dash = (clamped / 100) * circumference;
-  const color = toneHex[tone];
-
-  return (
-    <div className="relative inline-flex items-center justify-center" style={{ width: size, height: size }}>
-      <svg width={size} height={size} className="-rotate-90">
-        <circle
-          cx={size / 2}
-          cy={size / 2}
-          r={radius}
-          fill="none"
-          stroke="rgb(var(--c-border) / 1)"
-          strokeWidth={strokeWidth}
-        />
-        <circle
-          cx={size / 2}
-          cy={size / 2}
-          r={radius}
-          fill="none"
-          stroke={color}
-          strokeWidth={strokeWidth}
-          strokeLinecap="butt"
-          strokeDasharray={`${dash} ${circumference - dash}`}
-          style={{
-            transition: 'stroke-dasharray 700ms cubic-bezier(0.2, 0.7, 0.2, 1)',
-          }}
-        />
-      </svg>
-      <div className="absolute inset-0 flex flex-col items-center justify-center">
-        <span className="data-value text-[32px] font-semibold leading-none text-foreground">
-          {clamped.toFixed(0)}
-        </span>
-        {label && (
-          <span className="mt-1.5 text-[9.5px] font-medium uppercase tracking-[0.16em] text-muted">
-            {label}
-          </span>
-        )}
-        {sublabel && <span className="text-[10px] text-muted">{sublabel}</span>}
-      </div>
-    </div>
   );
 }
 

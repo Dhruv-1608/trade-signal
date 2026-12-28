@@ -26,6 +26,7 @@ import {
   MetricGrid,
   PageHeader,
   ProgressBar,
+  Reveal,
   ScoreRing,
   Skeleton,
   SymbolErrorState,
@@ -123,7 +124,7 @@ export default function FactorsPage() {
 
   if (error && !dataset) {
     return (
-      <div className="mx-auto max-w-7xl space-y-6 px-4 py-8 sm:px-6 lg:px-8">
+      <div className="page-shell">
         <Breadcrumbs items={[{ label: 'Factors' }]} />
         <PageHeader
           eyebrow="Factor engine"
@@ -147,7 +148,7 @@ export default function FactorsPage() {
 
   if (!snapshot) {
     return (
-      <div className="mx-auto max-w-7xl space-y-6 px-4 py-8 sm:px-6 lg:px-8">
+      <div className="page-shell">
         <Skeleton className="h-28 w-full" />
         <div className="grid gap-5 lg:grid-cols-3">
           <Skeleton className="h-64 lg:col-span-2" />
@@ -165,7 +166,7 @@ export default function FactorsPage() {
   );
 
   return (
-    <div className="mx-auto max-w-7xl space-y-7 px-4 py-8 sm:px-6 lg:px-8">
+    <div className="page-shell">
       <Breadcrumbs items={[{ label: 'Factors' }]} />
 
       <PageHeader
@@ -214,7 +215,7 @@ export default function FactorsPage() {
       </div>
 
       {/* Overview */}
-      <div className="stagger grid grid-cols-1 gap-5 lg:grid-cols-3">
+      <div className="stagger grid grid-cols-1 gap-5 lg:grid-cols-3 lg:items-start">
         <Card className="lg:col-span-2">
           <div className="flex flex-col gap-6 sm:flex-row sm:items-center">
             <div className="flex shrink-0 flex-col items-center">
@@ -300,11 +301,12 @@ export default function FactorsPage() {
 
       {/* Detailed factor cards */}
       <div className="space-y-5">
-        {factors.map((factor) => {
+        {factors.map((factor, i) => {
           const Icon = factor.icon;
           const tone = scoreTone(factor.result.score);
           return (
-            <Card key={factor.key} className="overflow-hidden p-0">
+            <Reveal key={factor.key} delay={i * 60}>
+            <Card className="overflow-hidden p-0 transition-colors hover:border-border-strong">
               <div className="grid grid-cols-1 lg:grid-cols-12">
                 <div className="flex flex-col justify-between gap-5 border-b border-border p-5 sm:p-6 lg:col-span-4 lg:border-b-0 lg:border-r">
                   <div>
@@ -352,6 +354,7 @@ export default function FactorsPage() {
                 </div>
               </div>
             </Card>
+            </Reveal>
           );
         })}
       </div>

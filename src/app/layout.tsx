@@ -5,6 +5,7 @@ import { AppProvider } from '@/lib/context/AppContext';
 import { ErrorBoundary } from '@/components/layout/ErrorBoundary';
 import { ToastHost } from '@/components/layout/ToastHost';
 import { CommandPalette } from '@/components/layout/CommandPalette';
+import { PageTransition } from '@/components/layout/PageTransition';
 import { THEME_INIT_SCRIPT } from '@/lib/theme';
 
 export const metadata: Metadata = {
@@ -49,7 +50,7 @@ export default function RootLayout({
             </a>
             <Navbar />
             <main id="main-content" className="flex-1">
-              {children}
+              <PageTransition>{children}</PageTransition>
             </main>
             <footer className="mt-20 border-t border-border">
               <div className="mx-auto flex max-w-7xl flex-col gap-4 px-4 py-8 text-xs text-muted sm:flex-row sm:items-center sm:justify-between sm:px-6 lg:px-8">

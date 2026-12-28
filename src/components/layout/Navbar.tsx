@@ -80,7 +80,7 @@ export function Navbar() {
               >
                 {item.name}
                 {isActive && (
-                  <span className="absolute inset-x-3 -bottom-[13px] h-px bg-primary" />
+                  <span className="absolute inset-x-3 -bottom-[13px] h-px origin-left animate-fade-in bg-primary" />
                 )}
               </Link>
             );
@@ -129,12 +129,12 @@ export function Navbar() {
       {/* Mobile nav */}
       <div
         className={cn(
-          'overflow-hidden border-t border-border bg-background transition-[max-height,opacity] duration-300 lg:hidden',
-          open ? 'max-h-[420px] opacity-100' : 'max-h-0 border-t-0 opacity-0'
+          'overflow-hidden border-t border-border bg-background transition-[max-height,opacity] duration-300 ease-out lg:hidden',
+          open ? 'max-h-[460px] opacity-100' : 'max-h-0 border-t-0 opacity-0'
         )}
       >
         <nav className="mx-auto max-w-7xl px-4 py-3 sm:px-6" aria-label="Mobile">
-          <ul className="divide-y divide-border/70">
+          <ul className={cn('divide-y divide-border/70', open && 'drawer-open')}>
             {navItems.map((item, index) => {
               const isActive = pathname === item.href || pathname.startsWith(`${item.href}/`);
               return (
@@ -143,7 +143,7 @@ export function Navbar() {
                     href={item.href}
                     aria-current={isActive ? 'page' : undefined}
                     className={cn(
-                      'flex items-center justify-between py-3 text-sm font-medium transition-colors',
+                      'group flex items-center justify-between py-3 text-sm font-medium transition-colors',
                       isActive ? 'text-primary-light' : 'text-body hover:text-foreground'
                     )}
                   >

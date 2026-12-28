@@ -162,14 +162,14 @@ export function CommandPalette() {
       role="dialog"
       aria-modal="true"
       aria-label="Command palette"
-      className="fixed inset-0 z-[90] flex items-start justify-center bg-black/60 px-4 pt-[12vh] backdrop-blur-sm"
+      className="fixed inset-0 z-[90] flex animate-fade-in items-start justify-center bg-black/60 px-4 pt-[12vh] backdrop-blur-sm"
       onMouseDown={(e) => {
         if (e.target === e.currentTarget) closeCommandPalette();
       }}
     >
       <div
         ref={dialogRef}
-        className="w-full max-w-lg overflow-hidden rounded-xl border border-border-strong bg-card shadow-2xl"
+        className="w-full max-w-lg animate-scale-in overflow-hidden rounded-xl border border-border-strong bg-card shadow-2xl"
       >
         <div className="flex items-center gap-3 border-b border-border px-4">
           <Search className="h-4 w-4 text-muted" />

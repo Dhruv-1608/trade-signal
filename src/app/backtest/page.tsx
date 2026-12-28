@@ -33,6 +33,7 @@ import {
   Card,
   EmptyState,
   PageHeader,
+  Reveal,
   StatCard,
   Skeleton,
   SymbolErrorState,
@@ -135,7 +136,7 @@ export default function BacktestPage() {
 
   if (error && !dataset) {
     return (
-      <div className="mx-auto max-w-7xl space-y-6 px-4 py-8 sm:px-6 lg:px-8">
+      <div className="page-shell">
         <Breadcrumbs items={[{ label: 'Backtest' }]} />
         <PageHeader
           eyebrow="Historical simulation"
@@ -159,7 +160,7 @@ export default function BacktestPage() {
 
   if (!summary) {
     return (
-      <div className="mx-auto max-w-7xl space-y-6 px-4 py-8 sm:px-6 lg:px-8">
+      <div className="page-shell">
         <Skeleton className="h-28 w-full" />
         <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
           {Array.from({ length: 4 }).map((_, i) => (
@@ -193,7 +194,7 @@ export default function BacktestPage() {
   const headlineTone = pnlTone(summary.netReturnPct);
 
   return (
-    <div className="mx-auto max-w-7xl space-y-7 px-4 py-8 sm:px-6 lg:px-8">
+    <div className="page-shell">
       <Breadcrumbs items={[{ label: 'Backtest' }]} />
 
       <PageHeader
@@ -269,6 +270,7 @@ export default function BacktestPage() {
       </div>
 
       {/* Secondary metrics */}
+      <Reveal>
       <Card className="p-0">
         <div className="grid grid-cols-2 divide-x divide-y divide-border sm:grid-cols-3 lg:grid-cols-6 lg:divide-y-0">
           {[
@@ -288,18 +290,26 @@ export default function BacktestPage() {
           ))}
         </div>
       </Card>
+      </Reveal>
 
       {/* Equity curve */}
-      <EquityChart equityCurve={summary.equityCurve} initialCapital={summary.initialCapital} />
+      <Reveal>
+        <EquityChart equityCurve={summary.equityCurve} initialCapital={summary.initialCapital} />
+      </Reveal>
 
       {/* Heatmap + distribution */}
       <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
-        <MonthlyReturnsHeatmap monthlyReturns={summary.monthlyReturns} />
-        <TradeDistribution trades={summary.trades} />
+        <Reveal>
+          <MonthlyReturnsHeatmap monthlyReturns={summary.monthlyReturns} />
+        </Reveal>
+        <Reveal delay={90}>
+          <TradeDistribution trades={summary.trades} />
+        </Reveal>
       </div>
 
       {/* Regime performance */}
       {Object.keys(summary.regimePerformance).length > 0 && (
+        <Reveal>
         <Card className="p-0">
           <div className="border-b border-border p-4 sm:p-5">
             <span className="section-title">Volatility regime breakdown</span>
@@ -325,9 +335,11 @@ export default function BacktestPage() {
             ))}
           </div>
         </Card>
+        </Reveal>
       )}
 
       {/* Trade journal */}
+      <Reveal>
       <Card className="p-0">
         <div className="flex flex-col gap-3 border-b border-border p-4 sm:flex-row sm:items-center sm:justify-between sm:p-5">
           <div className="flex items-start gap-3">
@@ -456,6 +468,7 @@ export default function BacktestPage() {
           </div>
         )}
       </Card>
+      </Reveal>
     </div>
   );
 }

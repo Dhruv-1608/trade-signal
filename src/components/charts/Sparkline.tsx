@@ -56,6 +56,21 @@ export function Sparkline({
       role="img"
       aria-label={ariaLabel ?? 'Trend sparkline'}
     >
+      <defs>
+        <clipPath id={`spark-reveal-${width}-${height}`}>
+          <rect width={width} height={height}>
+            <animate
+              attributeName="width"
+              from="0"
+              to={width}
+              dur="0.9s"
+              fill="freeze"
+              calcMode="spline"
+              keySplines="0.2 0.7 0.2 1"
+            />
+          </rect>
+        </clipPath>
+      </defs>
       <path
         d={path}
         fill="none"
@@ -63,6 +78,7 @@ export function Sparkline({
         strokeWidth={strokeWidth}
         strokeLinecap="round"
         strokeLinejoin="round"
+        clipPath={`url(#spark-reveal-${width}-${height})`}
       />
     </svg>
   );

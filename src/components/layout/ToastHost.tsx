@@ -24,7 +24,7 @@ export function ToastHost() {
     <div
       aria-live="polite"
       aria-atomic="true"
-      className="pointer-events-none fixed bottom-5 right-5 z-[100] flex w-[min(22rem,calc(100vw-2.5rem))] flex-col gap-2"
+      className="pointer-events-none fixed bottom-4 right-4 z-[100] flex w-[min(22rem,calc(100vw-2rem))] flex-col gap-2 sm:bottom-5 sm:right-5"
     >
       {state.toasts.map((toast) => {
         const Icon = TONE_ICONS[toast.tone];
@@ -32,8 +32,8 @@ export function ToastHost() {
           <div
             key={toast.id}
             className={cn(
-              'pointer-events-auto flex items-start gap-3 rounded-xl border p-3.5 text-sm shadow-2xl backdrop-blur-xl',
-              'animate-fade-up',
+              'pointer-events-auto flex items-start gap-3 rounded-lg border p-3.5 text-sm shadow-2xl backdrop-blur-xl',
+              'animate-slide-in-right',
               TONE_STYLES[toast.tone]
             )}
           >

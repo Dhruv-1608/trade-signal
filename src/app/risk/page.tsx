@@ -25,7 +25,7 @@ import { evaluateRisk, resolveRiskConfig } from '@/lib/trading/risk';
 import { runBacktestSimulation } from '@/lib/backtest/engine';
 import { Breadcrumbs } from '@/components/layout/Breadcrumbs';
 import { SymbolSearch } from '@/components/ui/SymbolSearch';
-import { Badge, Card, PageHeader, ProgressBar, SymbolErrorState } from '@/components/ui';
+import { Badge, Card, PageHeader, ProgressBar, Reveal, SymbolErrorState } from '@/components/ui';
 import { cn, formatINR, formatPct, pnlTone } from '@/lib/utils';
 
 const RULES = [
@@ -205,7 +205,7 @@ export default function RiskPage() {
   ];
 
   return (
-    <div className="mx-auto max-w-7xl space-y-7 px-4 py-8 sm:px-6 lg:px-8">
+    <div className="page-shell">
       <Breadcrumbs items={[{ label: 'Risk' }]} />
 
       <PageHeader
@@ -288,6 +288,7 @@ export default function RiskPage() {
       </div>
 
       {/* Interactive config */}
+      <Reveal>
       <Card className="p-6">
         <div className="flex items-center gap-2.5">
           <ShieldAlert className="h-5 w-5 text-primary-light" />
@@ -339,9 +340,11 @@ export default function RiskPage() {
           Enable trailing stop (ratchets with the highest price since entry)
         </label>
       </Card>
+      </Reveal>
 
       {/* Live preview */}
       {preview && (
+        <Reveal>
         <Card className="p-6">
           <div className="flex flex-col gap-1 sm:flex-row sm:items-center sm:justify-between">
             <div>
@@ -372,9 +375,11 @@ export default function RiskPage() {
             ))}
           </div>
         </Card>
+        </Reveal>
       )}
 
       {/* Decision gate sequence */}
+      <Reveal>
       <Card className="p-6">
         <div className="flex items-center gap-2.5">
           <ShieldAlert className="h-5 w-5 text-primary-light" />
@@ -403,8 +408,10 @@ export default function RiskPage() {
           ))}
         </div>
       </Card>
+      </Reveal>
 
       {/* Position sizing calculator */}
+      <Reveal>
       <Card className="p-6">
         <div className="flex items-center gap-2.5">
           <Calculator className="h-5 w-5 text-primary-light" />
@@ -483,8 +490,10 @@ export default function RiskPage() {
             : sizing.reason}
         </p>
       </Card>
+      </Reveal>
 
       {/* Rules list */}
+      <Reveal>
       <Card className="p-6">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2.5">
@@ -514,6 +523,7 @@ export default function RiskPage() {
           })}
         </div>
       </Card>
+      </Reveal>
         </>
       )}
     </div>

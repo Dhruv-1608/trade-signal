@@ -167,6 +167,13 @@ export function AppProvider({ children }: { children: ReactNode }) {
         if (typeof parsed.selectedSymbol === 'string' && parsed.selectedSymbol) {
           patch.selectedSymbol = parsed.selectedSymbol.toUpperCase();
         }
+        // An explicit `?symbol=` in the address bar always wins over the
+        // persisted preference, so shared links open the intended instrument.
+        const urlSymbol = new URLSearchParams(window.location.search)
+          .get('symbol')
+          ?.trim()
+          .toUpperCase();
+        if (urlSymbol) patch.selectedSymbol = urlSymbol;
         if (parsed.weights) patch.weights = { ...DEFAULT_WEIGHTS, ...parsed.weights };
         if (parsed.riskConfig) patch.riskConfig = { ...DEFAULT_RISK_CONFIG, ...parsed.riskConfig };
         if (Array.isArray(parsed.watchlist) && parsed.watchlist.length > 0) {
@@ -213,11 +220,29 @@ export function AppProvider({ children }: { children: ReactNode }) {
     []
   );
 
+  /** Update the active symbol and mirror it to the `?symbol=` query param. */
+  const setSymbol = useCallback((symbol: string) => {
+    const next = symbol.toUpperCase();
+    dispatch({ type: 'SET_SYMBOL', payload: next });
+    try {
+      const params = new URLSearchParams(window.location.search);
+      if (params.get('symbol')?.toUpperCase() === next) return;
+      params.set('symbol', next);
+      window.history.replaceState(
+        null,
+        '',
+        `${window.location.pathname}?${params.toString()}`
+      );
+    } catch {
+      // History API unavailable — ignore.
+    }
+  }, []);
+
   const value = useMemo<AppContextValue>(
     () => ({
       state,
       dispatch,
-      setSymbol: (symbol) => dispatch({ type: 'SET_SYMBOL', payload: symbol.toUpperCase() }),
+      setSymbol,
       setWeights: (weights) => dispatch({ type: 'SET_WEIGHTS', payload: weights }),
       resetWeights: () => dispatch({ type: 'RESET_WEIGHTS' }),
       setRiskConfig: (config) => dispatch({ type: 'SET_RISK_CONFIG', payload: config }),
@@ -232,7 +257,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       openCommandPalette: () => dispatch({ type: 'SET_COMMAND_PALETTE', payload: true }),
       closeCommandPalette: () => dispatch({ type: 'SET_COMMAND_PALETTE', payload: false }),
     }),
-    [state, toast, dismissToast]
+    [state, setSymbol, toast, dismissToast]
   );
 
   return <AppStateContext.Provider value={value}>{children}</AppStateContext.Provider>;
